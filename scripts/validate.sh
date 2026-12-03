@@ -248,6 +248,20 @@ else
   cat /tmp/agency-git-hook-selftest.log >&2 || true
 fi
 
+if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then
+  ok "stop-hook-selftest"
+else
+  fail "stop-hook-selftest 失败（见 /tmp/agency-stop-hook-selftest.log）"
+  cat /tmp/agency-stop-hook-selftest.log >&2 || true
+fi
+
+grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/cursor-rules/agency-router.mdc \
+  && ok "钉死段含 feedback 回执" \
+  || fail "钉死段缺少 agency-feedback 回执"
+
 echo
 echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

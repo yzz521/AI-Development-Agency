@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.4.1（2026-12-03）
+
+**任务结束时看得到 agency-feedback 自检（PATCH）**
+
+问题：v2.4.0 把收尾自检写成自动行为，但只放在靠后的条文和技能里，并要求没问题就不要告诉用户。Cursor stop hook 只在增量门禁 FAIL 时拽回 Agent；门禁通过，或提交后工作区已经干净，hook 直接放行。任务结束后既没有 `agency feedback`，也没有任何回执。
+
+- 分析、设计、编码、Review、排障、文档任务的最后一行必须是 `agency-feedback: checked=yes recorded=<path|none>`。没有真实问题仍不写反馈文件，`recorded=none`。
+- `templates/cursor-hooks/agency-stop.sh`：门禁 FAIL 仍优先；否则在有未提交改动或 15 分钟内刚提交、且转录最后一条没有回执时，追加一次反馈自检。纯问答不追加。同一转录大小只追问一次。
+- `loop_limit` 从 2 调到 3，给一次门禁修复和一次反馈自检留位置。
+- 钉死段、Evolution 规则、手册、Cursor 适配说明同步。已有 `.cursor/hooks.json` 的项目不会被 `--install` 覆盖，需要手工合并脚本并把 `loop_limit` 设为至少 3。
+
 ## v2.4.0（2026-11-20）
 
 **自进化反馈采集与定期汇总自动化（MINOR）**

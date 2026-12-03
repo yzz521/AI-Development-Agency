@@ -20,7 +20,8 @@ evolution/proposals/
 
 | 环节 | 自动程度 |
 |---|---|
-| 任务收尾检查 | Agent 按常驻指令自动执行 |
+| 任务收尾检查 | Agent 按常驻指令自动执行，并用最后一行回执证明做过 |
+| 收尾兜底 | Cursor stop hook：有改动或刚提交、且没有回执时再追问一次 |
 | 反馈写入 | Agent 自动调用 `agency feedback`，不要求用户手动输入 |
 | 反馈统计 | `agency evolve` / GitHub Actions 自动执行 |
 | 达阈值提醒 | 自动创建 GitHub Issue，避免重复提醒 |
@@ -43,7 +44,7 @@ agency evolve --days 14
 agency evolve --days 30 --output /tmp/evolution-review.md
 ```
 
-反馈记录由 Agent 在任务收尾时自动完成；用户不需要再手动输入 `agency feedback`。如果当前 AI 工具没有中央仓库写权限，Agent 必须如实说明未落盘。
+反馈记录由 Agent 在任务收尾时自动完成；用户不需要再手动输入 `agency feedback`。最终回复最后一行是 `agency-feedback: checked=yes recorded=<path|none>`。如果当前 AI 工具没有中央仓库写权限，Agent 必须如实说明未落盘，回执写 `recorded=none`。
 
 ## 目录
 

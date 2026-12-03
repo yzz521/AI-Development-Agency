@@ -601,12 +601,14 @@ cmd_install() {
 
   # Cursor stop hook：Agent 会话内拦截。
   # git hook 只拦"提交"，拦不住"AI 说做完了但没过检查"——这是两件不同的事。
+  # 同一脚本在门禁通过（或刚提交完）后，若最终回复没有 agency-feedback 回执，再追问一次自检。
   # 只有 Cursor 消费这个文件；其他 harness（Codex / DeepSeek / Kimi 等）忽略即可，
-  # 它们的强制力来自 .githooks + CI，不依赖平台特性。
+  # 它们的强制力来自 .githooks + CI，反馈自检仍靠 AGENTS.md 回执。
   if [ -f "$dir/.cursor/hooks.json" ]; then
     echo "⚠ 已存在 $dir/.cursor/hooks.json，未覆盖。"
     echo "  如需启用 stop hook，请把 templates/cursor-hooks/hooks.json 的 stop 段合并进去，"
     echo "  并放置 .cursor/hooks/agency-stop.sh。"
+    echo "  当前模板在门禁通过后还会补一次 agency-feedback 回执；请同时更新该脚本，并把 loop_limit 设为至少 3。"
   else
     mkdir -p "$dir/.cursor/hooks"
     cp "$AGENCY_ROOT/templates/cursor-hooks/hooks.json" "$dir/.cursor/hooks.json"
