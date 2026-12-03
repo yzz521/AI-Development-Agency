@@ -1,4 +1,4 @@
-# Evolution Rules — 规范自进化治理规则 v2.0
+# Evolution Rules — 规范自进化治理规则 v2.1
 
 本规则定义 AI Development Agency 如何从真实使用中自动发现问题、记录证据、形成候选提案，并通过审核安全进化。
 
@@ -28,7 +28,10 @@ PR + validate
 | Workflow 缺失或不适配 | 自动记录 `workflow_gap` |
 | Context 缺失或过时 | 自动记录 `context_gap` |
 | 没有发现问题 | 不写反馈，不写 `rule_applied` 凑数 |
-| 无法访问中央仓库 / CLI 不可用 | 不声称已记录；在最终回复说明并提供反馈文本 |
+| 任何分析 / 设计 / 编码 / Review / 排障 / 文档任务结束 | 最后一行回执 `agency-feedback: checked=yes recorded=<path\|none>`；没有这行就视为没做 |
+| 无法访问中央仓库 / CLI 不可用 | 不声称已记录；在最终回复说明并提供反馈文本，回执写 `recorded=none` |
+
+Cursor 项目里，`agency check --install` 写入的 stop hook 是机械兜底：有未提交改动或 15 分钟内刚提交，且最终回复没有上述回执时，用 `followup_message` 再追问一次。门禁 FAIL 仍优先于反馈自检。提示词里写了「自动」但结束时没有回执，等于这次自检没有发生。
 
 合法 kind：`rule_applied`、`rule_violated`、`rule_gap`、`rule_stale`、`workflow_ok`、`workflow_gap`、`context_gap`。
 

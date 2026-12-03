@@ -452,8 +452,9 @@ $PIN_BEGIN
 3. 回复第一行：
    \`agency-route: matched=<id,id> risk=L2 rules=rules/java.md opened=rules/java.md source=agents.md\`
 4. 常驻红线：先读再改；最小改动；回答先结论、表达直接清楚；密钥不进源码；SQL 参数化。
-5. 汇报：L1 三行；L2 短汇报；L3 完整表。业务仓无规则缺口则不写 feedback。
-6. 强制靠 \`agency check\`（只卡增量）。存量用 \`agency check --all\` 做台账，不进 hook。
+5. 汇报：L1 三行；L2 短汇报；L3 完整表。
+6. 任务收尾按 agency-feedback 自检；没有真实问题不写反馈。最后一行回执：\`agency-feedback: checked=yes recorded=<path|none>\`。
+7. 强制靠 \`agency check\`（只卡增量）。存量用 \`agency check --all\` 做台账，不进 hook。
 $PIN_END
 EOF
 }

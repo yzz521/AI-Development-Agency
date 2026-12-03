@@ -15,6 +15,7 @@ Agent: 当前执行任务的 Agent
 2. 只记录真实观察；没有问题不写 feedback。
 3. Agent 自行运行 `agency feedback`，不要求用户复制命令。
 4. 若环境不能写中央仓库，明确说明未落盘。
+5. 最终回复最后一行写 `agency-feedback: checked=yes recorded=<path|none>`。Cursor stop hook 在有改动或刚提交、且缺少这行时再追问一次。
 
 ## Stage 2 — 自动汇总
 Automation: `scripts/evolve.sh` + `.github/workflows/evolution-review.yml`

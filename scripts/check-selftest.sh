@@ -116,6 +116,8 @@ git -C "$proj" commit -q -m init
 [ -f "$proj/agency-check.conf" ] || fail "missing conf"
 [ -f "$proj/.agents/skills/agency-check/SKILL.md" ] || fail "missing skill"
 grep -q 'name: agency-check' "$proj/.agents/skills/agency-check/SKILL.md" || fail "skill frontmatter"
+grep -q '"loop_limit": 3' "$proj/.cursor/hooks.json" || fail "installed hooks.json loop_limit"
+grep -q 'agency-feedback' "$proj/.cursor/hooks/agency-stop.sh" || fail "installed stop hook missing feedback"
 printf '%s\n' 'class Z { Map<String, Object> y; }' > "$proj/Z.java"
 git -C "$proj" add Z.java
 assert_fail bash "$proj/.agency-check/check.sh" --dir "$proj" --staged

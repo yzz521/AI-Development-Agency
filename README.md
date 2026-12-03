@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.4.0**
+> 当前版本：**v2.4.1**
 
 AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
 
@@ -459,7 +459,7 @@ agency-curator 评审合并（evolution-review workflow）
 
 ## 15. 规则自进化（Evolution）
 
-任务收尾时 Agent 自动自检并记录真实问题；`agency evolve` 与每周 GitHub Actions 自动汇总，达到阈值时创建评审 Issue；Curator 核验证据、形成提案并通过 PR 交付，人工审核合并。闭环：
+任务收尾时 Agent 自动自检并记录真实问题，最后一行给出 `agency-feedback: checked=yes recorded=<path|none>`。看不到这行就是没做。Cursor stop hook 在有改动或刚提交且缺少回执时会再追问一次。`agency evolve` 与每周 GitHub Actions 自动汇总，达到阈值时创建评审 Issue；Curator 核验证据、形成提案并通过 PR 交付，人工审核合并。闭环：
 
 ```text
 任务 → 自动反馈 → 定时汇总/提醒 → Curator 核验与提案 → PR → 人工合并 → 版本化 → 再使用

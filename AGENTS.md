@@ -1,4 +1,4 @@
-# AI Development Agency — 总控规则 v2.4.0
+# AI Development Agency — 总控规则 v2.4.1
 
 <!-- agency-pin:begin -->
 ## 写代码前（钉死，勿删）
@@ -8,8 +8,9 @@
 3. 回复第一行：
    `agency-route: matched=<id,id> risk=L2 rules=rules/java.md opened=rules/java.md source=agents.md`
 4. 常驻红线：先读再改；最小改动；回答先结论、表达直接清楚；密钥不进源码；SQL 参数化。
-5. 汇报：L1 三行；L2 短汇报；L3 完整表。业务仓无规则缺口则不写 feedback。
-6. 强制靠 `agency check`（只卡增量）。存量用 `agency check --all` 做台账，不进 hook。
+5. 汇报：L1 三行；L2 短汇报；L3 完整表。
+6. 任务收尾按 agency-feedback 自检；没有真实问题不写反馈。最后一行回执：`agency-feedback: checked=yes recorded=<path|none>`。
+7. 强制靠 `agency check`（只卡增量）。存量用 `agency check --all` 做台账，不进 hook。
 <!-- agency-pin:end -->
 
 ## 1. 项目定位
@@ -59,7 +60,7 @@
 9. 运行 `agency check`（增量门禁），`result=PASS` 才能收尾；L2 至少一次 Code Review，L3 必须 Code Review + Security Review。
    机器覆盖不到的语义问题（正确性、事务边界、异步四态、过度设计）走 `skills/code-review`，产出 `code-review.md`。
 10. 汇总最终结果。
-11. 每个任务收尾时按 `skills/agency-feedback/SKILL.md` 自动检查规则缺口/过时/违反、Workflow 与 Context 问题；发现真实问题，由 Agent 自行运行 `agency feedback` 落盘，不要求用户手动输入命令。没有问题不写 feedback。达到阈值后由 `agency evolve` / 定时工作流汇总，Curator 核验证据并准备 PR；不自动合并。
+11. 每个任务收尾时按 `skills/agency-feedback/SKILL.md` 自动检查规则缺口/过时/违反、Workflow 与 Context 问题；发现真实问题，由 Agent 自行运行 `agency feedback` 落盘，不要求用户手动输入命令。没有问题不写 feedback。最后一行给出回执 `agency-feedback: checked=yes recorded=<path|none>`，没有这行就视为没做。Cursor 上由 stop hook 兜底：有改动或刚提交、且回复里没有回执时，会再追问一次。达到阈值后由 `agency evolve` / 定时工作流汇总，Curator 核验证据并准备 PR；不自动合并。
 
 ## 4. Agent 路由
 
@@ -327,7 +328,7 @@
 5. 关键逻辑必须有可验证路径；数据与日志最小必要。
 6. 有意简化必须 `agency: <上限>, <升级路径>` 留痕。
 7. 汇报按风险：L1 三行（改了什么 / 怎么验证 / 风险）；L2 短汇报；L3 用 §7 完整表。用户未要求讲解时不要把 L1 写成 L3。
-8. 每个任务收尾时按 `skills/agency-feedback/SKILL.md` 自动检查真实规则缺口/过时/违反及 Workflow / Context 问题；发现问题由 Agent 自行调用 `agency feedback` 落盘，不要求用户手动输入。没有问题不写反馈；CLI/权限不可用时如实说明未落盘。达到阈值后由 `agency evolve` 和定时工作流汇总，Curator 核验证据并通过 PR 提交变更，不自动合并。
+8. 每个任务收尾时按 `skills/agency-feedback/SKILL.md` 自动检查真实规则缺口/过时/违反及 Workflow / Context 问题；发现问题由 Agent 自行调用 `agency feedback` 落盘，不要求用户手动输入。没有问题不写反馈；CLI/权限不可用时如实说明未落盘。最终回复最后一行写 `agency-feedback: checked=yes recorded=<path|none>`。Cursor stop hook 在有改动或刚提交、且没有这行回执时再追问一次。达到阈值后由 `agency evolve` 和定时工作流汇总，Curator 核验证据并通过 PR 提交变更，不自动合并。
 9. 提交信息用 Conventional Commits（`type(scope): 摘要`）；功能与修复走独立分支和 PR，禁止直推 `main`/`master`。细则见 `rules/git.md`。
 
 Map / 魔法值 / 业务 PathVariable 等见 Java 条件加载摘要。数据库迁移见 SQL 摘要。医疗口径见医疗摘要。Git 细则按任务关键词加载 `rules/git.md`。

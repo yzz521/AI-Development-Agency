@@ -11,7 +11,7 @@ Cursor 负责执行；Agency 负责规范。用户直接下任务，**不必先�
 | 常驻 | 根目录 `AGENTS.md` 文首钉死段 + 规范路由段 | 截断时仍能看到最短总控 |
 | 常驻 | `.cursor/rules/agency-router.mdc`（`alwaysApply: true`） | 钉死段 + 压缩摘要 |
 | 按任务 | `.agents/skills/agency-route/` | description 匹配写代码任务 |
-| 会话内拦截 | `.cursor/hooks.json` + `.cursor/hooks/agency-stop.sh` | Agent 想结束时跑增量门禁，有 FAIL 就拽回来 |
+| 会话内拦截 | `.cursor/hooks.json` + `.cursor/hooks/agency-stop.sh` | Agent 想结束时跑增量门禁；通过后若没有 feedback 回执，再追问一次自检 |
 
 写入方式（每个项目一次）：
 
@@ -35,19 +35,22 @@ git hook 拦的是"提交"，拦不住"AI 说做完了其实没过门禁"——�
 {
   "version": 1,
   "hooks": {
-    "stop": [{ "command": ".cursor/hooks/agency-stop.sh", "timeout": 120, "loop_limit": 2 }]
+    "stop": [{ "command": ".cursor/hooks/agency-stop.sh", "timeout": 120, "loop_limit": 3 }]
   }
 }
 ```
 
-Agent 想结束一轮时，hook 跑 `agency check`；若有 FAIL，通过 `followup_message`
-把结果作为下一条消息回给 Agent，它会继续修。三重防打扰：
+Agent 想结束一轮时，hook 先跑 `agency check`。有 FAIL 就用 `followup_message` 把结果发回去，先修违规。门禁通过、没有 check 脚本，或这次已经提交完，只要还算「刚做完的任务」并且最终回复没有 `agency-feedback:` 回执，就再追问一次收尾自检。
 
-- 只在 `git status` 有未提交改动时触发（纯问答不跑）；
-- 只在 `result=FAIL` 时介入，环境错误静默放行；
-- `loop_limit: 2` 防止修不好时反复循环。
+防打扰：
 
-已有 `.cursor/hooks.json` 时 `--install` 不会覆盖，需手工把 `stop` 段合并进去。
+- 门禁只在 `git status` 有未提交改动时跑；
+- 只在 `result=FAIL` 时介入门禁，环境错误不挡后面的反馈自检；
+- 反馈自检只在「有未提交改动」或「HEAD 提交在最近 15 分钟内」时追加；纯问答不追加；
+- 转录最后一条已经有 `agency-feedback:`，或同一个转录大小已经追问过，就不再发；
+- `loop_limit: 3` 给一次门禁修复和一次反馈自检留位置。
+
+已有 `.cursor/hooks.json` 时 `--install` 不会覆盖，需手工合并 `stop` 段，并换上新的 `agency-stop.sh`。
 
 排查：Cursor 的 `Customize → Hooks` 面板可看加载状态与执行日志；project hooks 需在
 trusted workspace 中生效，路径相对项目根（`.cursor/hooks/xxx.sh`，不是 `./hooks/xxx.sh`）。
