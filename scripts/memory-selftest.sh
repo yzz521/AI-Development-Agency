@@ -37,7 +37,14 @@ count="$(find "$MEM/records" -type f -name "*.md" | wc -l | tr -d " ")"
 
 "$CLI" save --type constraint --title "Do not commit local memory" --status verified --content "Local project memory may contain internal design details and must remain untracked." --dir "$PROJ" >/dev/null
 "$CLI" search "untracked" "$PROJ" | grep -q "constraint/" || fail "search did not find saved content"
-"$CLI" context "$PROJ" | grep -q "Use SQL Server" || fail "context did not expose memory index"
+context="$("$CLI" context "$PROJ")" || fail "context command failed"
+if ! printf "%s" "$context" | grep -q "Use SQL Server"; then
+  echo "WORKSPACE_MEMORY index:" >&2
+  cat "$MEM/WORKSPACE_MEMORY.md" >&2
+  echo "CONTEXT output:" >&2
+  printf "%s\n" "$context" >&2
+  fail "context did not expose memory index"
+fi
 "$CLI" status "$PROJ" | grep -q "records: 3" || fail "status record count is incorrect"
 "$CLI" compact "$PROJ" >/dev/null
 
