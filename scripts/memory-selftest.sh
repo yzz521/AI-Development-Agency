@@ -20,7 +20,7 @@ git -C "$PROJ" check-ignore -q .ai/memory/WORKSPACE_MEMORY.md || fail "memory in
 out="$("$CLI" save --type decision --title "Use SQL Server as source of truth" --status verified --content "The application persists rule configuration in SQL Server. Redis is a cache only; current schema and integration tests were inspected." --source "memory-selftest" --dir "$PROJ")"
 printf '%s' "$out" | grep -q '^saved: .ai/memory/records/decision/' || fail "save did not return a record path: $out"
 record="$(printf '%s\n' "$out" | sed -n 's/^saved: //p')"
-[ -f "$PROJ/.ai/memory/$record" ] || fail "record file missing"
+[ -f "$PROJ/$record" ] || fail "record file missing: $PROJ/$record (CLI reported: $record)"
 grep -q '^status: verified$' "$PROJ/.ai/memory/$record" || fail "record status missing"
 grep -q 'SQL Server' "$MEM/WORKSPACE_MEMORY.md" || fail "index does not include record summary"
 
