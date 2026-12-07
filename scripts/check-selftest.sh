@@ -118,11 +118,43 @@ git -C "$proj" commit -q -m init
 grep -q 'name: agency-check' "$proj/.agents/skills/agency-check/SKILL.md" || fail "skill frontmatter"
 grep -q '"loop_limit": 3' "$proj/.cursor/hooks.json" || fail "installed hooks.json loop_limit"
 grep -q 'agency-feedback' "$proj/.cursor/hooks/agency-stop.sh" || fail "installed stop hook missing feedback"
+[ -f "$proj/.ai/memory/WORKSPACE_MEMORY.md" ] || fail "project memory index not initialized"
+[ -x "$proj/.ai/memory/bin/agency-memory.sh" ] || fail "project memory runtime not installed"
+[ -f "$proj/.agents/skills/agency-memory/SKILL.md" ] || fail "project memory skill not installed"
+[ -f "$proj/.cursor/hooks/agency-memory-start.sh" ] || fail "sessionStart hook script missing"
+grep -q 'sessionStart' "$proj/.cursor/hooks.json" || fail "sessionStart hook not configured"
 printf '%s\n' 'class Z { Map<String, Object> y; }' > "$proj/Z.java"
 git -C "$proj" add Z.java
 assert_fail bash "$proj/.agency-check/check.sh" --dir "$proj" --staged
 assert_has /tmp/agency-check-out.txt 'java-map-object'
 rm -rf "$proj"
+
+# 12b) --install 合并已有 Cursor hooks.json，不破坏用户配置。
+proj2="$(mktemp -d)"
+mkdir -p "$proj2/.cursor"
+git -C "$proj2" init -q
+cat > "$proj2/.cursor/hooks.json" <<'EOF'
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [{"command": "./custom-hook.sh", "timeout": 5}],
+    "stop": [{"command": "./my-stop-hook.sh", "timeout": 7}]
+  }
+}
+EOF
+"$CHECK" --install "$proj2" >/tmp/agency-check-out.txt
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$proj2/.cursor/hooks.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    hooks = json.load(f)["hooks"]
+assert hooks["afterFileEdit"][0]["command"] == "./custom-hook.sh"
+assert any(x.get("command") == "./my-stop-hook.sh" for x in hooks["stop"])
+assert any(x.get("command") == ".cursor/hooks/agency-stop.sh" for x in hooks["stop"])
+assert any(x.get("command") == ".cursor/hooks/agency-memory-start.sh" for x in hooks["sessionStart"])
+PY
+fi
+rm -rf "$proj2"
 
 # 13) --list 含默认 on/off
 "$CHECK" --list --dir "$tmp" >/tmp/agency-check-out.txt

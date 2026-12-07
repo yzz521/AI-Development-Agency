@@ -563,6 +563,14 @@ cmd_install() {
 
   mkdir -p "$dir/.agency-check" "$dir/.githooks" "$dir/.github/workflows" "$dir/.agents/skills"
 
+  # 本地记忆不提交 Git；初始化只补缺失文件，不覆盖已有项目记录。
+  if [ -f "$AGENCY_ROOT/scripts/memory.sh" ]; then
+    bash "$AGENCY_ROOT/scripts/memory.sh" init "$dir"
+  fi
+  rm -rf "$dir/.agents/skills/agency-memory"
+  cp -R "$AGENCY_ROOT/skills/agency-memory" "$dir/.agents/skills/agency-memory"
+  echo "✓ 写入 $dir/.agents/skills/agency-memory/"
+
   cp "$AGENCY_ROOT/scripts/check.sh" "$dir/.agency-check/check.sh"
   cp "$AGENCY_ROOT/checks/catalog.tsv" "$dir/.agency-check/catalog.tsv"
   chmod +x "$dir/.agency-check/check.sh"
@@ -599,22 +607,64 @@ cmd_install() {
   cp -R "$AGENCY_ROOT/skills/code-review" "$dir/.agents/skills/code-review"
   echo "✓ 写入 $dir/.agents/skills/code-review/（Cursor 里 /code-review 可调用）"
 
-  # Cursor stop hook：Agent 会话内拦截。
-  # git hook 只拦"提交"，拦不住"AI 说做完了但没过检查"——这是两件不同的事。
-  # 同一脚本在门禁通过（或刚提交完）后，若最终回复没有 agency-feedback 回执，再追问一次自检。
-  # 只有 Cursor 消费这个文件；其他 harness（Codex / DeepSeek / Kimi 等）忽略即可，
-  # 它们的强制力来自 .githooks + CI，反馈自检仍靠 AGENTS.md 回执。
-  if [ -f "$dir/.cursor/hooks.json" ]; then
-    echo "⚠ 已存在 $dir/.cursor/hooks.json，未覆盖。"
-    echo "  如需启用 stop hook，请把 templates/cursor-hooks/hooks.json 的 stop 段合并进去，"
-    echo "  并放置 .cursor/hooks/agency-stop.sh。"
-    echo "  当前模板在门禁通过后还会补一次 agency-feedback 回执；请同时更新该脚本，并把 loop_limit 设为至少 3。"
-  else
-    mkdir -p "$dir/.cursor/hooks"
+  # Cursor 生命周期 hook：会话开始注入本地记忆；任务结束统一检查记忆与规则反馈回执。
+  # 已有 hooks.json 用 Python 标准库合并，保留用户其它 hook，不覆盖整个配置。
+  mkdir -p "$dir/.cursor/hooks"
+  cp "$AGENCY_ROOT/templates/cursor-hooks/agency-stop.sh" "$dir/.cursor/hooks/agency-stop.sh"
+  cp "$AGENCY_ROOT/templates/cursor-hooks/agency-memory-start.sh" "$dir/.cursor/hooks/agency-memory-start.sh"
+  chmod +x "$dir/.cursor/hooks/agency-stop.sh" "$dir/.cursor/hooks/agency-memory-start.sh"
+  if [ ! -f "$dir/.cursor/hooks.json" ]; then
     cp "$AGENCY_ROOT/templates/cursor-hooks/hooks.json" "$dir/.cursor/hooks.json"
-    cp "$AGENCY_ROOT/templates/cursor-hooks/agency-stop.sh" "$dir/.cursor/hooks/agency-stop.sh"
-    chmod +x "$dir/.cursor/hooks/agency-stop.sh"
-    echo "✓ 写入 $dir/.cursor/hooks.json + .cursor/hooks/agency-stop.sh（仅 Cursor 使用，其他平台可忽略）"
+    echo "✓ 写入 $dir/.cursor/hooks.json（sessionStart 读取记忆 + stop 自动收尾）"
+  elif command -v python3 >/dev/null 2>&1; then
+    if python3 - "$dir/.cursor/hooks.json" <<'PY'
+import json
+import os
+import sys
+import tempfile
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+if not isinstance(data, dict):
+    raise SystemExit("hooks.json 根节点必须是 JSON object")
+hooks = data.setdefault("hooks", {})
+if not isinstance(hooks, dict):
+    raise SystemExit("hooks.json 的 hooks 必须是 JSON object")
+
+def merge(event, command, defaults):
+    entries = hooks.setdefault(event, [])
+    if not isinstance(entries, list):
+        raise SystemExit(f"hooks.{event} 必须是数组")
+    for item in entries:
+        if isinstance(item, dict) and item.get("command") == command:
+            item.update(defaults)
+            return
+    entries.append({"command": command, **defaults})
+
+data.setdefault("version", 1)
+merge("sessionStart", ".cursor/hooks/agency-memory-start.sh", {"timeout": 10})
+merge("stop", ".cursor/hooks/agency-stop.sh", {"timeout": 120, "loop_limit": 3})
+fd, tmp = tempfile.mkstemp(prefix=".hooks.", dir=os.path.dirname(path), text=True)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+except Exception:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise
+PY
+    then
+      echo "✓ 已合并 .cursor/hooks.json（保留其它 hook 配置）"
+    else
+      echo "⚠ hooks.json 合并失败，原配置已保留；请手工合并模板中的 sessionStart 与 stop 项。"
+    fi
+  else
+    echo "⚠ 未覆盖已有 .cursor/hooks.json（未检测到 Python 3）。请手工合并模板中的 sessionStart 与 stop 项。"
   fi
 
   if [ -d "$dir/.git" ] || git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -628,7 +678,7 @@ cmd_install() {
 
   echo
   echo "完成。请提交："
-  echo "  agency-check.conf .agency-check/ .githooks/ .cursor/ .github/workflows/agency-check.yml .agents/skills/agency-check/ .agents/skills/code-review/"
+  echo "  agency-check.conf .agency-check/ .githooks/ .cursor/ .github/workflows/agency-check.yml .agents/skills/agency-check/ .agents/skills/code-review/ .agents/skills/agency-memory/"
   echo "同事 clone 后（可选本机 hook）：git config core.hooksPath .githooks"
   echo "未设 hook 时仍靠 CI 强制。不要用 --all 当提交门禁。"
   echo "Cursor 用户：stop hook 需在 trusted workspace 中生效，可在 Customize → Hooks 查看加载状态。"

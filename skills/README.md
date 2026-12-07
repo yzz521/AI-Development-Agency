@@ -50,6 +50,7 @@ description: 一句话说明「做什么 + 什么时候用」，把触发词嵌�
 | `skills/diff-review/SKILL.md` | review 改动 / 查过度设计 | 只审 diff 的过度设计 |
 | `skills/agency-task/SKILL.md` | 留证据 / 生成任务单 | 跑 `agency task` + 如实填写 |
 | `skills/agency-feedback/SKILL.md` | 记规则反馈 / 提规则改进 | 跑 `agency feedback` / `propose` |
+| `skills/agency-memory/SKILL.md` | 跨会话项目记忆 | 任务开始读取历史、结束时自动沉淀可复用知识 |
 
 ## 新增技能
 

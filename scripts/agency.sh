@@ -12,12 +12,12 @@
 #   agency use <agent> [--raw]     组装并打印某 Agent 的完整使用块（可选；提示词会自动路由）
 #   agency route [--task|--files|--dir]   查看本次任务命中的规范摘要（可选检查器）
 #   agency route --install [dir]   把自动路由段写入业务项目（可提交）
-#   agency route --refresh-docs    按路由表刷新本仓库 AGENTS.md / 模板
 #   agency search <关键词>         在规范库中搜索
 #   agency require [--title] [dir] 创建需求单（人提需求用，产物在项目 .ai/requirements/）
 #   agency task [--title] [dir]    创建任务单（AI 执行证据，产物在项目 .ai/tasks/）
 #   agency audit [dir]             交叉核对任务单，验证 AI 是否真实按规范执行
 #   agency debt [dir]              收割 agency: 注释为债务台账（简化留痕）
+#   agency memory <command>        项目长期记忆（自动读取/保存；本地、不提交 Git）
 #   agency feedback ...            记录规则使用反馈（自进化采集层）
 #   agency propose ...             创建规则/规范改进提案（自进化提案层）
 #   agency review                  生成本轮评审简报（自进化评审层）
@@ -40,7 +40,7 @@ SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 AGENCY_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 usage() {
-  sed -n '3,28p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,29p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 version_of() {
@@ -151,6 +151,7 @@ cmd_evolve()   { bash "$SCRIPT_DIR/evolve.sh" "$@"; }
 cmd_validate() { "$SCRIPT_DIR/validate.sh"; }
 cmd_route()    { "$SCRIPT_DIR/route.sh" "$@"; }
 cmd_check()    { "$SCRIPT_DIR/check.sh" "$@"; }
+cmd_memory()   { bash "$SCRIPT_DIR/memory.sh" "$@"; }
 
 cmd_changelog() {
   local f="$AGENCY_ROOT/CHANGELOG.md"
@@ -175,6 +176,7 @@ case "$cmd" in
   use)                   cmd_use "${1:-}" "${2:-}";;
   route)                 cmd_route "$@";;
   search|grep)           cmd_search "${1:-}";;
+  memory)                cmd_memory "$@";;
   feedback)              cmd_feedback "$@";;
   propose)               cmd_propose "$@";;
   require)               cmd_require "$@";;

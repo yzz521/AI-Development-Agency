@@ -1,6 +1,12 @@
 {
   "version": 1,
   "hooks": {
+    "sessionStart": [
+      {
+        "command": ".cursor/hooks/agency-memory-start.sh",
+        "timeout": 10
+      }
+    ],
     "stop": [
       {
         "command": ".cursor/hooks/agency-stop.sh",

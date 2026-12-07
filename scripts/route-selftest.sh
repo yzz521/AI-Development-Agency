@@ -53,6 +53,11 @@ printf '%s\n' '# demo' '后端：Java Spring Boot' > "$tmp/AGENTS.md"
 grep -q '^### rules/java.md$' "$tmp/AGENTS.md" || { rm -rf "$tmp"; fail "install 未写入 java 摘要"; }
 grep -q '^### rules/git.md$' "$tmp/AGENTS.md" || { rm -rf "$tmp"; fail "java 项目也应写入 git 摘要（stack=any）"; }
 [ -f "$tmp/.agents/skills/git-commit/SKILL.md" ] || { rm -rf "$tmp"; fail "install 未写入 git-commit 技能"; }
+[ -f "$tmp/.ai/memory/WORKSPACE_MEMORY.md" ] || { rm -rf "$tmp"; fail "install 未初始化项目记忆"; }
+[ -f "$tmp/.ai/memory/bin/agency-memory.sh" ] || { rm -rf "$tmp"; fail "install 未部署本地记忆 CLI"; }
+[ -f "$tmp/.agents/skills/agency-memory/SKILL.md" ] || { rm -rf "$tmp"; fail "install 未写入 agency-memory 技能"; }
+git -C "$tmp" init -q
+git -C "$tmp" check-ignore -q .ai/memory/WORKSPACE_MEMORY.md || { rm -rf "$tmp"; fail "项目记忆未默认排除 Git"; }
 if grep -q '^### rules/react.md$' "$tmp/AGENTS.md"; then rm -rf "$tmp"; fail "java 项目不该写入 react 摘要"; fi
 if grep -q '^### rules/vue.md$' "$tmp/AGENTS.md"; then rm -rf "$tmp"; fail "java 项目不该写入 vue 摘要"; fi
 grep -q '检测技术栈：java$' "$tmp/AGENTS.md" || { rm -rf "$tmp"; fail "二次 install 技术栈被路由段污染"; }

@@ -50,6 +50,12 @@ DeepSeek Model + Tools / MCP
 进化: 收尾自检；有真实问题才 agency feedback，并给出 agency-feedback 回执
 ```
 
+## 1.1 项目长期记忆
+
+项目初始化后，记忆存放在项目本地 `.ai/memory/`，所有能读取项目文件的模型共享同一份记录。每次实质任务开始，Harness 应让 Agent 读取 `WORKSPACE_MEMORY.md` 与相关记录；任务结束时自动提炼并保存新的已确认决策、约束、事实、修复或交接。使用 `agency-memory` Skill，不要求用户每次手动输入命令。
+
+本地记忆默认不提交 Git，不保存原始对话、凭据或患者/客户敏感信息。Harness 若没有生命周期 Hook，自动化由项目指令和 Skill 驱动，不能声称有硬件级/运行时强制拦截。
+
 ## 2. 核心原则
 
 不要把：
