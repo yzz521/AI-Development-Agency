@@ -60,7 +60,16 @@ for i in 1 2 3 4 5; do
 done
 wait
 count="$(find "$MEM/records" -type f -name "*.md" | wc -l | tr -d " ")"
-[ "$count" = "4" ] || fail "concurrent duplicate writes created extra records (count=$count)"
+if [ "$count" != "4" ]; then
+  for output in "$TMP"/concurrent-*.out; do
+    echo "Concurrent CLI output ($output): $(cat "$output")" >&2
+  done
+  for record_file in "$MEM"/records/workflow/*.md; do
+    echo "Concurrent record ($record_file):" >&2
+    grep -E "^(type|status|fingerprint):" "$record_file" >&2 || true
+  done
+  fail "concurrent duplicate writes created extra records (count=$count)"
+fi
 
 if "$CLI" save --type fact --title "ghp_123456789012345678901234567890" --content "harmless content" --dir "$PROJ" >/dev/null 2>&1; then
   fail "secret-like title was accepted"
