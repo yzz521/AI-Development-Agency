@@ -45,7 +45,13 @@ if ! printf "%s" "$context" | grep -q "Use SQL Server"; then
   printf "%s\n" "$context" >&2
   fail "context did not expose memory index"
 fi
-"$CLI" status "$PROJ" | grep -q "records: 3" || fail "status record count is incorrect"
+status_output="$("$CLI" status "$PROJ")"
+if ! printf "%s\n" "$status_output" | grep -q "records: 3"; then
+  echo "Status output: $status_output" >&2
+  echo "Record files:" >&2
+  find "$MEM/records" -type f -name "*.md" -print >&2
+  fail "status record count is incorrect"
+fi
 "$CLI" compact "$PROJ" >/dev/null
 
 # Concurrent agents persisting the same knowledge must produce only one record.
