@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Project memory CLI regression tests; no external services or user project data.
 set -euo pipefail
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CLI="$ROOT/scripts/memory.sh"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 TMP="$(mktemp -d)"
