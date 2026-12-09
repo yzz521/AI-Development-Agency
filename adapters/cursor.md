@@ -20,7 +20,7 @@ agency init /path/to/project --with-gate   # 一步到位：软链 + AGENTS.md +
 
 # 或分两步（想先只装规范、稍后再开门禁）
 agency route --install /path/to/project    # 常驻摘要 + 全部技能
-agency check --install /path/to/project    # git hook + CI + Cursor stop hook
+agency check --install /path/to/project    # git hook + CI + Cursor sessionStart/stop hook
 ```
 
 按该项目技术栈裁剪摘要。之后 clone 仓库的同事无需再装 CLI 也能自动路由。
@@ -40,17 +40,17 @@ git hook 拦的是"提交"，拦不住"AI 说做完了其实没过门禁"——�
 }
 ```
 
-Agent 想结束一轮时，hook 先跑 `agency check`。有 FAIL 就用 `followup_message` 把结果发回去，先修违规。门禁通过、没有 check 脚本，或这次已经提交完，只要还算「刚做完的任务」并且最终回复没有 `agency-feedback:` 回执，就再追问一次收尾自检。
+安装 `agency check --install` 后，会话开始时 `sessionStart` 尝试读取并注入 `.ai/memory/WORKSPACE_MEMORY.md` 摘要。该 Hook 作为加速层，不替代根目录规则与 Skill 的主动读取要求；若特定 Cursor 版本没有把 Hook 输出送入模型，Agent 仍应按项目规则读取记忆文件。Agent 想结束一轮时，stop hook 先跑 `agency check`；有 FAIL 就优先修复。门禁通过后，若这是刚做完的研发任务且缺少 `agency-feedback:` 或 `agency-memory:` 回执，会合并追问一次收尾自检。
 
 防打扰：
 
 - 门禁只在 `git status` 有未提交改动时跑；
 - 只在 `result=FAIL` 时介入门禁，环境错误不挡后面的反馈自检；
 - 反馈自检只在「有未提交改动」或「HEAD 提交在最近 15 分钟内」时追加；纯问答不追加；
-- 转录最后一条已经有 `agency-feedback:`，或同一个转录大小已经追问过，就不再发；
+- 转录最近内容已同时包含 `agency-feedback:` 和 `agency-memory:` 回执，或同一个转录大小已经追问过，就不再发；
 - `loop_limit: 3` 给一次门禁修复和一次反馈自检留位置。
 
-已有 `.cursor/hooks.json` 时 `--install` 不会覆盖，需手工合并 `stop` 段，并换上新的 `agency-stop.sh`。
+已有 `.cursor/hooks.json` 时安装器会用 Python 标准库合并 Agency 的 `sessionStart` 与 `stop` 项，保留其它 hook；未安装 Python 3 时不会覆盖原配置，会提示手工合并。
 
 排查：Cursor 的 `Customize → Hooks` 面板可看加载状态与执行日志；project hooks 需在
 trusted workspace 中生效，路径相对项目根（`.cursor/hooks/xxx.sh`，不是 `./hooks/xxx.sh`）。

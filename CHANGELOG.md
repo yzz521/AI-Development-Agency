@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.5.0（2026-12-07）
+
+**跨会话项目自动记忆（MINOR）**
+
+- 新增 `agency memory`：项目本地 Markdown 记忆，支持 init / status / context / save / search / compact；按类型、可信状态与内容指纹去重，使用锁与原子写入，索引最多列出最近 80 条。
+- `agency init` / `agency route --install` 初始化 `.ai/memory/` 并安装 `agency-memory` Skill；默认本地保存并由目录内 `.gitignore` 排除，不提交 Git。
+- 任务开始自动读取项目索引与相关记录；任务收尾由 Agent 语义提炼可复用决策、架构、约束、事实、修复和交接，不采集原始转录。
+- Cursor 增加 `sessionStart` 记忆摘要 Hook；`agency check --install` 合并已有 Hooks 配置并保留自定义项；Stop Hook 统一兜底检查 memory 与 feedback 两种回执。
+- 增加记忆自测、安装回归测试和文档；拒绝一部分高置信凭据模式。禁止保存密钥、令牌及患者/客户敏感信息。
+- 非 Cursor 工具依靠项目 AGENTS.md 与厂商中立 Skill 执行；不假设所有运行时都提供相同生命周期 Hook，也不宣称存在运行时强制保证。
+
+
 ## v2.4.1（2026-12-03）
 
 **任务结束时看得到 agency-feedback 自检（PATCH）**

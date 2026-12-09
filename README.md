@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.4.1**
+> 当前版本：**v2.5.0**
 
 AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
 
@@ -125,6 +125,8 @@ agency init ~/workspace/你的项目 --with-gate
 # 3) 可选：检查这次任务会命中哪些摘要
 agency route --task "给审核加一个查询接口" --files Foo.java
 
+`agency init` 还会自动初始化项目本地记忆 `.ai/memory/` 并安装 `agency-memory` 技能。后续 Agent 在任务开始时读取历史记忆，收尾时自动判断是否需要保存；用户不必每次手动运行记忆命令。Cursor 另有会话启动/结束 Hook。
+
 # 4) 若第 2 步没加 --with-gate，单独补装门禁（git hook + CI + Cursor stop hook）
 agency check --install ~/workspace/你的项目
 
@@ -137,6 +139,18 @@ agency evolve
 
 > 完整日常用法见 `docs/日常使用手册.md`（含「怎么知道规范有没有被用到」和「门禁怎么做」）；校验规范库用 `agency validate`。
 > 当前有哪些硬规则、想删哪些，见 `docs/规则清单.md`。增量门禁见 `agency check` / `contracts/check-contract.md`。
+
+## 4.1 项目级跨会话记忆
+
+每个项目拥有独立的 `.ai/memory/`，多个支持项目指令与 Skills 的 Coding Agent 共享同一份 Markdown 记忆。它记录项目决策、架构边界、确认约束、关键事实、已验证修复和任务交接。
+
+- 会话开始：Agent 读取 `WORKSPACE_MEMORY.md`，并按当前任务打开相关记录。
+- 任务结束：Agent 自动提炼本轮真正有复用价值的知识；有新内容时内部调用记忆 CLI 保存，无新内容不写空记录。
+- Cursor：执行过 `agency check --install` 后，`sessionStart` 尝试注入摘要，`stop` Hook 在研发任务结束时兜底检查记忆回执；Hook 仅作加速和提醒，项目规则仍要求 Agent 主动读取。
+- Codex / DeepSeek Harness 等：通过项目 `AGENTS.md` 与 `.agents/skills/agency-memory/` 使用同一套流程；不假设所有工具均有相同生命周期 Hook。
+- 隐私：记忆默认仅保存在本机并由 `.ai/memory/.gitignore` 排除，不上传原始对话、不提交 Git。禁止保存密钥、令牌和患者/客户敏感信息。
+
+相关设计、命令、状态定义与边界见 [docs/project-memory.md](docs/project-memory.md)。
 
 ## 5. 当前覆盖的角色
 

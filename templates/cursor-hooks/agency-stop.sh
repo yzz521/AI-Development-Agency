@@ -1,21 +1,10 @@
 #!/usr/bin/env bash
-# ============================================================
-# Cursor stop hook —— Agent 想结束一轮时：
-#   1. 有未提交改动就跑增量门禁，FAIL 则拽回来修（优先）
-#   2. 门禁通过或没有可跑的 check，但这是一次刚改完/刚提交的任务，
-#      且最终回复没有 agency-feedback 回执，则再拽回来做一次收尾自检
+# Cursor stop hook:
+#   1. 有未提交改动时先跑增量门禁，FAIL 则要求修复；
+#   2. 对刚完成的研发任务，统一检查 agency-feedback 与 agency-memory 两类收尾回执。
 #
-# 由 `agency check --install` 写入项目 .cursor/hooks/。
-# 依赖项目内 .agency-check/check.sh（--install 已写入，可提交）。没有该脚本时仍做第 2 步。
-#
-# 设计取舍：
-#   - 用 followup_message 而不是 exit 2：让 Agent 收到指令并继续，而不是硬失败。
-#   - 只有 check 返回 1（有违规）才介入门禁；环境错误（返回 2）不挡反馈自检。
-#   - 纯问答不打扰：工作区干净，且 HEAD 提交早于 AGENCY_RECENT_COMMIT_SEC（默认 900 秒），不发反馈。
-#   - 回执已在转录最后一条里则不再发。同一转录大小只发一次，避免 hook 重入打两遍。
-#   - 反馈是语义判断，shell 不能代写；这里只负责把「收尾自检」变成结束时真的会发生的一次操作。
-#   - 循环上限由 .cursor/hooks.json 的 loop_limit 控制（至少 3：一次门禁修复 + 一次反馈自检）。
-# ============================================================
+# Shell 只负责触发；规则反馈和项目记忆的语义判断由 Agent 完成。
+# 不保存原始 transcript，不从对话文本中自动猜测项目事实。
 set -uo pipefail
 
 ROOT="${CURSOR_PROJECT_DIR:-$(pwd)}"
@@ -72,21 +61,34 @@ if [ -n "$CHECK" ] && [ "$dirty" -eq 1 ]; then
 
 $OUT
 
-若确认是误报，把该行写进 agency-check.conf 关闭对应检查，或在此说明理由后重跑。"
+若确认是误报，把该行写进 agency-check.conf 关闭对应检查，或说明理由后重跑。"
     exit 0
   fi
 fi
 
-# 没有改动、也不是刚提交完，视为纯问答，不追加反馈自检。
+# 没有改动、也不是刚提交完，视为纯问答，不追加研发收尾自检。
 [ "$dirty" -eq 1 ] || [ "$recent_commit" -eq 1 ] || exit 0
 
 tsize=0
+tail_text=""
 if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ]; then
   tsize="$(wc -c < "$TRANSCRIPT" | tr -d ' ')"
-  if tail -n 1 "$TRANSCRIPT" | grep -q 'agency-feedback:'; then
-    exit 0
-  fi
+  tail_text="$(tail -n 12 "$TRANSCRIPT" 2>/dev/null || true)"
 fi
+
+feedback_done=0
+memory_done=0
+printf '%s' "$tail_text" | grep -q 'agency-feedback: checked=yes' && feedback_done=1
+printf '%s' "$tail_text" | grep -q 'agency-memory: checked=yes' && memory_done=1
+memory_cli="$ROOT/.ai/memory/bin/agency-memory.sh"
+memory_enabled=0
+[ -x "$memory_cli" ] && memory_enabled=1
+
+need_feedback=0
+need_memory=0
+[ "$feedback_done" -eq 1 ] || need_feedback=1
+[ "$memory_enabled" -eq 1 ] && [ "$memory_done" -eq 0 ] && need_memory=1
+[ "$need_feedback" -eq 1 ] || [ "$need_memory" -eq 1 ] || exit 0
 
 MARK_DIR="${TMPDIR:-/tmp}/agency-stop-feedback"
 mkdir -p "$MARK_DIR"
@@ -96,11 +98,20 @@ if [ -f "$MARK" ] && [ "$(cat "$MARK" 2>/dev/null)" = "$tsize" ]; then
   exit 0
 fi
 
-emit_followup "任务收尾还缺 agency-feedback 自检，不能就这么结束。请按 skills/agency-feedback/SKILL.md 检查本次是否有真实的规则缺口、过时、违反、Workflow 或 Context 问题。
-- 有问题：直接运行 agency feedback（命令不存在时用规范库 scripts/feedback.sh）落盘，不要把命令丢给用户。
-- 没有问题：不要写 feedback 文件，也不要写 rule_applied。
-最后一行必须给出回执，确认自检已经发生：
-agency-feedback: checked=yes recorded=<evolution/feedback/日期.md 或 none>"
+msg="本轮研发任务结束前，还缺少以下收尾检查。请你自己完成，不要让用户运行命令："
+if [ "$need_feedback" -eq 1 ]; then
+  msg="$msg
 
+1. Agency 规则反馈：按 skills/agency-feedback/SKILL.md 检查是否有真实规则缺口、过时、违反或 Workflow / Context 问题。有问题就由 Agent 自行 agency feedback 落盘；没有问题不写反馈。最后给出 agency-feedback: checked=yes recorded=<路径|none>。"
+fi
+if [ "$need_memory" -eq 1 ]; then
+  msg="$msg
+
+2. 项目长期记忆：按 skills/agency-memory/SKILL.md 回看本轮变更、验证结果和用户确认事项。只沉淀未来任务可复用的架构决策、约束、事实、已验证修复或交接；不要保存原始对话、日志、密钥、令牌、患者/客户信息。确有新知识时，直接调用 agency memory save；没有新知识就不写记录。最后给出 agency-memory: checked=yes saved=<.ai/memory/records/...md|none>。"
+fi
+msg="$msg
+
+两项检查各自给出准确回执；回执必须是最终回复的最后两行，不能声称未发生的写入。"
+emit_followup "$msg"
 printf '%s' "$tsize" > "$MARK"
 exit 0

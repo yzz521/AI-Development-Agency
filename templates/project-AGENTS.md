@@ -11,6 +11,8 @@
 5. 汇报：L1 三行；L2 短汇报；L3 完整表。
 6. 任务收尾按 agency-feedback 自检；没有真实问题不写反馈。最后一行回执：`agency-feedback: checked=yes recorded=<path|none>`。
 7. 强制靠 `agency check`（只卡增量）。存量用 `agency check --all` 做台账，不进 hook。
+8. 项目记忆自动运行：开始任务先读 `.ai/memory/WORKSPACE_MEMORY.md` 和相关记录；结束时只沉淀可复用且有证据的决策、约束、事实、修复或交接。无需用户输入命令。
+9. 记忆保存在本地 `.ai/memory/`，不提交 Git；不保存原始对话、密钥、口令、令牌或患者/客户敏感信息。无新知识写 `agency-memory: checked=yes saved=none`，有记录写真实路径。
 <!-- agency-pin:end -->
 
 

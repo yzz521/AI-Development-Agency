@@ -160,6 +160,10 @@ fi
 grep -q '^always|core|||.*rules/communication.md' routes/table.tsv && ok "communication 常驻路由" || fail "communication 未加入 always 路由"
 grep -q 'agency-router:begin' AGENTS.md && ok "AGENTS.md 含路由段标记" || fail "AGENTS.md 缺 agency-router 标记"
 grep -q 'agency-pin:begin' AGENTS.md && ok "AGENTS.md 含钉死段标记" || fail "AGENTS.md 缺 agency-pin 标记"
+[ -f scripts/memory.sh ] && ok "scripts/memory.sh" || fail "缺少项目记忆 CLI"
+[ -f scripts/memory-selftest.sh ] && ok "scripts/memory-selftest.sh" || fail "缺少项目记忆自测"
+[ -f skills/agency-memory/SKILL.md ] && ok "skills/agency-memory" || fail "缺少项目记忆技能"
+[ -f docs/project-memory.md ] && ok "docs/project-memory.md" || fail "缺少项目记忆说明"
 [ -f skills/agency-route/SKILL.md ] && ok "skills/agency-route" || fail "缺少 agency-route 技能"
 [ -f skills/git-commit/SKILL.md ] && ok "skills/git-commit" || fail "缺少 git-commit 技能"
 grep -q '^name: git-commit$' skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
@@ -246,6 +250,13 @@ if bash scripts/git-hook-selftest.sh >/tmp/agency-git-hook-selftest.log 2>&1; th
 else
   fail "git-hook-selftest 失败（见 /tmp/agency-git-hook-selftest.log）"
   cat /tmp/agency-git-hook-selftest.log >&2 || true
+fi
+
+if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
+  ok "memory-selftest"
+else
+  fail "memory-selftest 失败（见 /tmp/agency-memory-selftest.log）"
+  cat /tmp/agency-memory-selftest.log >&2 || true
 fi
 
 if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then

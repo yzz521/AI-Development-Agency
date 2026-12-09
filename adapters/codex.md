@@ -56,6 +56,15 @@ your-project/
 agency route --task "新增医保审核规则配置的查询接口"
 ```
 
+## 4.1 项目长期记忆
+
+项目初始化后会有本地 `.ai/memory/`。Codex 通过项目根目录 `AGENTS.md` 和 `.agents/skills/agency-memory/SKILL.md` 自动使用它：
+
+- 开始实质任务时，先读 `WORKSPACE_MEMORY.md`，再按当前任务读取相关详细记录。
+- 任务结束时由 Agent 自行判断是否产生可复用知识；有则调用本地记忆 CLI 保存，无则不写记录。
+- 记忆不提交 Git，不保存原始对话或密钥、客户/患者敏感信息。
+- 这是指令与 Skill 驱动的自动流程；不宣称 Codex 在所有版本中都存在与 Cursor 相同的 SessionStart/Stop Hook。
+
 ## 5. Java 任务示例
 
 ```text

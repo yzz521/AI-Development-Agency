@@ -52,6 +52,13 @@ expect_check() {
     fail "$1: check failure must not also ask for feedback"
   fi
 }
+expect_memory() {
+  local out
+  out="$(stop "$2")"
+  if ! printf '%s' "$out" | grep -q 'agency-memory: checked=yes'; then
+    fail "$1: expected memory closeout nudge, got: $out"
+  fi
+}
 
 json() {
   printf '{"status":"%s","conversation_id":"%s"%s}' "$1" "$2" "${3:-}"
@@ -118,5 +125,18 @@ cat > "$PRETTY" <<'EOF'
 }
 EOF
 expect_feedback "pretty json" "$(cat "$PRETTY")"
+
+# 9) 项目已启用本地记忆时，反馈回执不能替代项目记忆回执。
+mkdir -p "$PROJ/.ai/memory/bin"
+cat > "$PROJ/.ai/memory/bin/agency-memory.sh" <<'EOF'
+#!/bin/bash
+exit 0
+EOF
+chmod +x "$PROJ/.ai/memory/bin/agency-memory.sh"
+BOTH="$TMP/both-receipts.jsonl"
+printf '%s\n' '{"role":"assistant","text":"agency-feedback: checked=yes recorded=none"}' > "$BOTH"
+expect_memory "feedback receipt still requires memory" "$(json completed memory-needed ",\"transcript_path\":\"$BOTH\"")"
+printf '%s\n' '{"role":"assistant","text":"agency-memory: checked=yes saved=none"}' >> "$BOTH"
+expect_empty "both receipts present" "$(json completed memory-needed ",\"transcript_path\":\"$BOTH\"")"
 
 echo "stop-hook-selftest OK"
