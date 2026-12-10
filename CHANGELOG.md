@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.7.0（2026-12-10）
+
+**UI/UX 交互体验与视觉工程标准（MINOR）**
+
+- 新增 `rules/ui-ux-design.md`，覆盖交互精度、响应与动效、状态连续性、架构可靠性、认知与信息架构、视觉感知、人体工学、排版、无障碍、AI 交互、容错与设计伦理。
+- 将基础要求、场景启发和可选技术分层，避免机械套用 44px、400ms、CRDT、FLIP、虚拟化等原则或技术。
+- 新增 `ui-ux` 任务关键词路由，自动加载 UI/UX 规范并选择现有 UI Designer、UX Designer 与 Design Reviewer。
+- 三个设计 Agent 补充规则必读要求；新增 `ui-ux-review` Skill，按证据和 P0—P3 影响等级输出审查结果。
+- 更新总控路由摘要、技能目录、README、规则清单、日常手册和路由自测。
+
+
 ## v2.6.0（2026-12-10）
 
 **Windows 原生 CLI（MINOR）**
