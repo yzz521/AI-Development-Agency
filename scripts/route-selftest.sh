@@ -77,6 +77,9 @@ assert_has "$out" "risk: L2"
 out="$("$ROUTE" --dir "$ROOT" --task "无关闲聊" --stack java)"
 assert_no "$out" "rules/ui-ux-design.md"
 
+out="$("$ROUTE" --dir "$ROOT" --task "build a service endpoint" --stack java)"
+assert_no "$out" "rules/ui-ux-design.md"
+
 out="$("$ROUTE" --dir "$ROOT" --task "慢查询优化执行计划" --stack java)"
 assert_has "$out" "rules/performance.md"
 
