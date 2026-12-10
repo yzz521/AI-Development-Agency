@@ -1,4 +1,4 @@
-# AI Development Agency — 总控规则 v2.6.0
+# AI Development Agency — 总控规则 v2.7.0
 
 <!-- agency-pin:begin -->
 ## 写代码前（钉死，勿删）
@@ -152,6 +152,7 @@
 | `spring boot,springboot,mybatis,controller,dto` | `rules/java.md` | `java-developer` | L2 |
 | `vue,pinia,element plus,script setup` | `rules/vue.md` | `vue-developer` | L2 |
 | `react,hooks,tsx` | `rules/react.md` | `react-developer` | L2 |
+| `UI/UX,UI/UX设计,UI设计,UX设计,UI 设计,UX 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
 | `python,fastapi,django,pytest` | `rules/python.md` | `python-developer` | L2 |
 | `sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
 | `RAG,OCR,embedding,LLM,prompt,向量检索,重排序` | `rules/ai.md` | `ai-engineer,rag-engineer` | L2 |
@@ -234,6 +235,19 @@
 - Hooks 只放状态 / 生命周期 / 可复用逻辑；保持可测试与可访问。
 
 原文路径：`rules/react.md`（项目内通常是 `.ai/agency/rules/react.md`）
+
+### rules/ui-ux-design.md
+- 先理解用户任务、设备、输入方式和既有设计系统；只选择能改善当前体验的原则，不机械套用全部术语。
+- 交互需处理点击/拖动/手势消歧、热区、指针捕获与取消、滚动边界、重复提交和明确反馈。
+- 动效短、稳、可中断并尊重减少动态效果；优先响应速度、帧稳定和状态连续。
+- 状态保持单一数据源；防异步竞态；按需恢复焦点/滚动/URL/本地状态。离线、CRDT、虚拟化等仅在业务需要时采用。
+- 降低认知负担，保证信息层级、导航定位、空结果救援、容错和撤销路径。
+- 视觉统一设计令牌、字体、间距、光学对齐和色彩；拒绝无依据装饰与暗黑模式。
+- 保障键盘、可见焦点、动态字号、非纯色编码、触控热区和减少动态效果。
+- AI 界面显式展示上下文和自主性；高风险动作需要人工审批，修改支持差异审阅与撤销。
+- 评审基于真实页面/代码证据，按 P0—P3 用户影响排序；未实测不得声称视觉验收通过。
+
+原文路径：`rules/ui-ux-design.md`（项目内通常是 `.ai/agency/rules/ui-ux-design.md`）
 
 ### rules/python.md
 - 优先明确类型和函数职责；AI / OCR / RAG 与 Web API、数据处理解耦。

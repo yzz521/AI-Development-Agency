@@ -18,6 +18,7 @@ file|sql|*.sql,*Mapper.xml,*mapper.xml|sqlserver-dba|rules/sqlserver.md|workflow
 keyword|java-task|spring boot,springboot,mybatis,controller,dto|java-developer|rules/java.md|workflows/backend-development.md|L2|java|Controller 收完整 DTO；禁业务 PathVariable；禁 Map；禁魔法值
 keyword|vue-task|vue,pinia,element plus,script setup|vue-developer|rules/vue.md|workflows/frontend-development.md|L2|vue|跟随项目 Vue 写法；禁 any；异步四态
 keyword|react-task|react,hooks,tsx|react-developer|rules/react.md|workflows/frontend-development.md|L2|react|TypeScript；明确类型；复用既有方案
+keyword|ui-ux|ui/ux,ui/ux设计,ui设计,ux设计,ui 设计,ux 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构|ui-designer,ux-designer,design-reviewer|rules/ui-ux-design.md|workflows/frontend-development.md|L2|any|按场景选择交互、视觉、无障碍和认知原则；不机械套用技术
 keyword|python-task|python,fastapi,django,pytest|python-developer|rules/python.md|workflows/backend-development.md|L2|python|类型明确；外部调用要超时重试
 keyword|sql-task|sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|禁 SELECT *；迁移要锁/回滚/兼容
 keyword|ai-task|RAG,OCR,embedding,LLM,prompt,向量检索,重排序|ai-engineer,rag-engineer|rules/ai.md|workflows/ai-feature-development.md|L2|ai|模型输出不是事实；医疗链路加读 healthcare

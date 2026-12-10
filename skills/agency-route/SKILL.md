@@ -3,9 +3,9 @@ name: agency-route
 description: >
   Before writing, editing, reviewing, or designing code, match the task to
   Agency spec summaries (Java, Vue, React, Python, SQL Server, Spring config,
-  healthcare, AI/RAG/OCR). Use on ANY coding task: add/fix/refactor API,
+  healthcare, AI/RAG/OCR and UI/UX interaction / visual quality). Use on ANY coding task: add/fix/refactor API,
   page, component, SQL, YAML config, or bug. Also use when the user mentions
-  规范, 按规范写, 路由, agency, 医保, DRG, Java, Vue, React, Python.
+  规范, 按规范写, 路由, agency, 医保, DRG, Java, Vue, React, Python, UI, UX, 页面交互, 视觉优化.
   Do NOT require the user to run agency CLI. Read the routing table and
   摘要（注入用）yourself; when writing code, also open the original rule
   file listed as 原文路径. Also use when the user asks 有没有触发, 命中哪些规则,
