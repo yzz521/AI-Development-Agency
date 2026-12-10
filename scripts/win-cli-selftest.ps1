@@ -218,7 +218,8 @@ if (Test-Path -LiteralPath $defaultCmd) {
   $backupCmd = Join-Path $env:TEMP ('agency-cmd-backup-' + [guid]::NewGuid().ToString('n'))
   Copy-Item -LiteralPath $defaultCmd -Destination $backupCmd -Force
 }
-$tempRoot = Join-Path $env:TEMP 'agency win test'
+# Git Bash maps the user Temp directory to /tmp, where ln fails on this path.
+$tempRoot = Join-Path $env:SystemDrive 'agency win test'
 $copyRoot = Join-Path $tempRoot '规范 仓库'
 $spaceBin = Join-Path $tempRoot 'bin dir'
 $project = Join-Path $tempRoot '演示 项目'
@@ -297,7 +298,17 @@ try {
   Assert-Exit $spaceInstall 0 'install from a path that contains spaces and Chinese' | Out-Null
   $spaceCmd = Join-Path $spaceBin 'agency.cmd'
   $spaceStub = [System.IO.File]::ReadAllText((Join-Path $spaceBin 'agency-launch.ps1'), (New-Object System.Text.UTF8Encoding $true))
-  if ($spaceStub -notlike ('*' + $copyRoot + '*')) { Write-Fail 'spaced stub lost the repository path' $null } else { Write-Ok 'spaced stub keeps the repository path' }
+  $stubRoot = $null
+  if ($spaceStub -match "AGENCY_ROOT = '([^']*)'") { $stubRoot = $Matches[1] }
+  $stubFull = ''
+  $copyFull = ''
+  if ($stubRoot) { $stubFull = (Get-Item -LiteralPath $stubRoot).FullName.TrimEnd('\') }
+  if (Test-Path -LiteralPath $copyRoot) { $copyFull = (Get-Item -LiteralPath $copyRoot).FullName.TrimEnd('\') }
+  if ($stubFull -and [string]::Equals($stubFull, $copyFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+    Write-Ok 'spaced stub keeps the repository path'
+  } else {
+    Write-Fail "spaced stub root [$stubFull] != [$copyFull]" $null
+  }
   if ((Count-UserPathDir $spaceBin) -ne 1) { Write-Fail 'spaced bin PATH count is not 1' $null } else { Write-Ok 'spaced bin was added to the user PATH once' }
 
   $before = Invoke-CmdCommand -Command ('"' + $spaceCmd + '" version')

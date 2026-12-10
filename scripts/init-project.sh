@@ -31,16 +31,42 @@ relpath() {
   printf '%s' "${up}${to#/}"
 }
 
+# agency: Windows 上 Git Bash 的 ln 对中文路径可能 ENOENT。失败时用 PowerShell 建绝对符号链接。
+# 升级路径：Git Bash 的 ln 能稳定处理该路径后，删掉 MINGW 分支，只留相对链接。
+link_agency() {
+  local target="$1" link="$2" spec win_spec
+  case "$(uname -s 2>/dev/null || echo unknown)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *) ln -s "$target" "$link"; return ;;
+  esac
+  if ln -s "$target" "$link" 2>/dev/null; then
+    return 0
+  fi
+  spec="$(mktemp)"
+  win_spec="$(cygpath -w "$spec")"
+  {
+    cygpath -w "$link"
+    cygpath -w "$AGENCY_ROOT"
+  } > "$spec"
+  if AGENCY_LINK_SPEC="$win_spec" powershell.exe -NoProfile -ExecutionPolicy Bypass -Command '$lines = Get-Content -LiteralPath $env:AGENCY_LINK_SPEC -Encoding UTF8; New-Item -ItemType SymbolicLink -LiteralPath $lines[0].Trim() -Target $lines[1].Trim() | Out-Null'; then
+    rm -f "$spec"
+    return 0
+  fi
+  rm -f "$spec"
+  echo "错误：无法创建符号链接 $link -> $AGENCY_ROOT" >&2
+  return 1
+}
+
 AI_DIR="$PROJECT_DIR/.ai"; LINK_PATH="$AI_DIR/agency"; REL="$(relpath "$AI_DIR" "$AGENCY_ROOT")"
 mkdir -p "$AI_DIR"
 echo "==> 初始化项目：$PROJECT_DIR"
 if [ -L "$LINK_PATH" ]; then
   CURRENT="$(readlink "$LINK_PATH")"
-  if [ "$CURRENT" != "$REL" ]; then rm "$LINK_PATH"; ln -s "$REL" "$LINK_PATH"; echo "✓ 修复 .ai/agency -> $REL"; else echo "✓ .ai/agency 已正确指向当前 Agency"; fi
+  if [ "$CURRENT" != "$REL" ]; then rm "$LINK_PATH"; link_agency "$REL" "$LINK_PATH"; echo "✓ 修复 .ai/agency -> $REL"; else echo "✓ .ai/agency 已正确指向当前 Agency"; fi
 elif [ -e "$LINK_PATH" ]; then
   echo "错误：$LINK_PATH 已存在且不是软链接，请手工处理"; exit 1
 else
-  ln -s "$REL" "$LINK_PATH"; echo "✓ 创建 .ai/agency -> $REL"
+  link_agency "$REL" "$LINK_PATH"; echo "✓ 创建 .ai/agency -> $REL"
 fi
 # 不要在这里先复制模板再 install：detect_stack 会读 AGENTS.md 兜底，
 # 而模板罗列了全部技术栈示例（连"检测技术栈：java,vue,..."这行都在），

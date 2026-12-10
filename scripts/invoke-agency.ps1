@@ -54,7 +54,8 @@ if ($args.Count -gt 0) { $userArgs = @($args) }
 $inner = ConvertTo-Win32Argument (@($agencyCmd) + $userArgs)
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-$psi.Arguments = '/d /s /c "' + $inner + '"'
+# cmd /c drops a batch file's exit /b. call + exit /b keeps that code.
+$psi.Arguments = '/d /s /c "call ' + $inner + ' & exit /b"'
 $psi.UseShellExecute = $false
 try {
   $cwd = (Get-Location).ProviderPath
