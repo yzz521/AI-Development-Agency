@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.6.0**
+> 当前版本：**v2.7.0**
 
 AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
 
@@ -48,6 +48,10 @@ AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 
 - `rules/communication.md`：常驻表达规则，先结论、少废话、语言清楚；定义类简单问题默认 1—3 句话，再按任务复杂度展开。
 - `profiles/default.md`：可选的个人沟通偏好，只在用户主动配置或加载后生效。
 - 各工具的全局配置机制不同，接入边界见 `adapters/global-preferences.md`。仓库文件不会自动改变 ChatGPT 等独立会话的行为。
+
+## UI/UX 交互体验与视觉工程标准
+
+`rules/ui-ux-design.md` 将交互精度、响应速度、状态连续性、信息架构、视觉工艺、人体工学、无障碍、AI 交互和容错伦理整理为可路由的专项标准。页面设计、交互优化和体验评审任务会自动命中；不会要求每个页面机械实现全部设计模式。`skills/ui-ux-review/` 提供基于真实页面和可复现证据的审查流程。
 
 ## 2. 重要边界
 
@@ -100,7 +104,7 @@ AI-Development-Agency/
 ├── evolution/                # 规则自进化（feedback / proposals / archive / metrics）
 ├── routes/                   # 任务/文件 → 规范 的单一路由表
 ├── checks/                   # 增量门禁规则表（catalog.tsv）
-├── skills/                   # 场景技能层（agency-route / agency-check / git-commit）
+├── skills/                   # 场景技能层（agency-route / agency-check / ui-ux-review / git-commit）
 ├── profiles/                 # 可选个人偏好配置（不作为团队强制规则）
 ├── scripts/                  # 工具链：agency CLI + 初始化 / 校验 / 进化脚本
 ├── templates/                # 项目 AGENTS.md / hook / CI / 提案等模板
