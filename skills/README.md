@@ -51,6 +51,7 @@ description: 一句话说明「做什么 + 什么时候用」，把触发词嵌�
 | `skills/agency-task/SKILL.md` | 留证据 / 生成任务单 | 跑 `agency task` + 如实填写 |
 | `skills/agency-feedback/SKILL.md` | 记规则反馈 / 提规则改进 | 跑 `agency feedback` / `propose` |
 | `skills/agency-memory/SKILL.md` | 跨会话项目记忆 | 任务开始读取历史、结束时自动沉淀可复用知识 |
+| `skills/ui-ux-review/SKILL.md` | UI/UX 体验审查 | 按真实页面证据检查交互、视觉、状态、无障碍与 AI 体验，输出 P0—P3 问题 |
 
 ## 新增技能
 
