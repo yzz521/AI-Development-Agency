@@ -54,8 +54,10 @@ if ($args.Count -gt 0) { $userArgs = @($args) }
 $inner = ConvertTo-Win32Argument (@($agencyCmd) + $userArgs)
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-# cmd /c drops a batch file's exit /b. call + exit /b keeps that code.
-$psi.Arguments = '/d /s /c "call ' + $inner + ' & exit /b"'
+# A bare "exit /b" in this command line clears the code. Delayed expansion
+# captures it after call. agency: "!" in an argument is expanded by /v:on.
+# Upgrade path: pass the exit code through a side file if a path contains "!".
+$psi.Arguments = '/v:on /d /s /c "call ' + $inner + ' & exit /b !ERRORLEVEL!"'
 $psi.UseShellExecute = $false
 try {
   $cwd = (Get-Location).ProviderPath
