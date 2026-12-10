@@ -152,7 +152,7 @@
 | `spring boot,springboot,mybatis,controller,dto` | `rules/java.md` | `java-developer` | L2 |
 | `vue,pinia,element plus,script setup` | `rules/vue.md` | `vue-developer` | L2 |
 | `react,hooks,tsx` | `rules/react.md` | `react-developer` | L2 |
-| `UI,UX,界面,页面设计,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
+| `UI/UX,UI/UX设计,UI设计,UX设计,UI 设计,UX 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
 | `python,fastapi,django,pytest` | `rules/python.md` | `python-developer` | L2 |
 | `sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
 | `RAG,OCR,embedding,LLM,prompt,向量检索,重排序` | `rules/ai.md` | `ai-engineer,rag-engineer` | L2 |
