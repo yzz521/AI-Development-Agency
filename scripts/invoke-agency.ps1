@@ -7,6 +7,12 @@ if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction Sile
   $PSNativeCommandUseErrorActionPreference = $false
 }
 
+function Stop-Agency([int]$Code) {
+  # exit in a nested script does not end powershell -File. The entry script reads this.
+  $global:AGENCY_EXIT = $Code
+  exit $Code
+}
+
 $root = $env:AGENCY_ROOT
 if ([string]::IsNullOrWhiteSpace($root)) {
   $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -15,7 +21,7 @@ $root = $root.TrimEnd('\')
 $agencyCmd = Join-Path $root 'scripts\agency.cmd'
 if (-not (Test-Path -LiteralPath $agencyCmd -PathType Leaf)) {
   [Console]::Error.WriteLine("agency: scripts\agency.cmd not found under $root")
-  exit 1
+  Stop-Agency 1
 }
 
 function ConvertTo-Win32Argument {
@@ -92,12 +98,12 @@ function Find-GitBash {
 $agencySh = Join-Path $root 'scripts\agency.sh'
 if (-not (Test-Path -LiteralPath $agencySh -PathType Leaf)) {
   [Console]::Error.WriteLine("agency: scripts\agency.sh not found under $root")
-  exit 1
+  Stop-Agency 1
 }
 $bash = Find-GitBash
 if (-not $bash) {
   & (Join-Path $PSScriptRoot 'install-cli.ps1') -ShowBashMissing
-  exit 1
+  Stop-Agency 1
 }
 
 $userArgs = @()
@@ -146,4 +152,4 @@ try {
 } finally {
   Remove-Item -LiteralPath $runner, $exitFile -Force -ErrorAction SilentlyContinue
 }
-exit $code
+Stop-Agency $code

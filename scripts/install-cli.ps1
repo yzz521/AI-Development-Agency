@@ -275,7 +275,9 @@ function Write-AgencyStub {
   $ps = @"
 #Requires -Version 5.1
 `$env:AGENCY_ROOT = '$literal'
+`$global:AGENCY_EXIT = 0
 & (Join-Path `$env:AGENCY_ROOT 'scripts\invoke-agency.ps1') @args
+exit `$global:AGENCY_EXIT
 "@
   $ps = ($ps -replace "`r`n", "`n" -replace "`n", "`r`n")
   if (-not $ps.EndsWith("`r`n")) { $ps += "`r`n" }
