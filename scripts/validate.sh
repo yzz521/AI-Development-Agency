@@ -167,7 +167,7 @@ grep -q 'agency-pin:begin' AGENTS.md && ok "AGENTS.md 含钉死段标记" || fai
 [ -f skills/agency-route/SKILL.md ] && ok "skills/agency-route" || fail "缺少 agency-route 技能"
 [ -f skills/ui-ux-review/SKILL.md ] && ok "skills/ui-ux-review" || fail "缺少 ui-ux-review 技能"
 grep -q "name: ui-ux-review" skills/ui-ux-review/SKILL.md && ok "ui-ux-review frontmatter" || fail "ui-ux-review 缺 name frontmatter"
-grep -q '^name: git-commit
+grep -q "name: git-commit" skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
 [ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
 
 route_bad=0
