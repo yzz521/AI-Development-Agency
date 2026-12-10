@@ -76,6 +76,8 @@ if [ -f "$SCRIPT_DIR/install-cli.ps1" ] \
   && grep -F -q 'Programs\AI-Development-Agency\bin' "$SCRIPT_DIR/install-cli.ps1" \
   && grep -q 'RegistryValueOptions]::DoNotExpandEnvironmentNames' "$SCRIPT_DIR/install-cli.ps1" \
   && grep -q 'ShowBashMissing' "$SCRIPT_DIR/install-cli.ps1" \
+  && grep -q 'invoke-agency.ps1' "$SCRIPT_DIR/install-cli.ps1" \
+  && [ -f "$SCRIPT_DIR/invoke-agency.ps1" ] \
   && ! grep -q 'cmd_init' "$SCRIPT_DIR/install-cli.ps1"; then
   ok "install-cli.ps1 安装到用户目录且不复制业务命令"
 else

@@ -244,9 +244,11 @@ try {
   $first = Invoke-Installer -HostExe $PowerShell51 -InstallerArgs @()
   Assert-Exit $first 0 'install-cli.ps1 on Windows PowerShell 5.1' | Out-Null
   if (-not (Test-Path -LiteralPath $defaultCmd)) { Write-Fail "default launcher missing: $defaultCmd" $null } else { Write-Ok 'default launcher path' }
-  $bom = [System.IO.File]::ReadAllBytes($defaultCmd)
-  if ($bom.Length -lt 2 -or $bom[0] -ne 0xFF -or $bom[1] -ne 0xFE) { Write-Fail 'installed agency.cmd is not UTF-16 LE' $null } else { Write-Ok 'installed agency.cmd is UTF-16 LE' }
-  $stub = [System.IO.File]::ReadAllText($defaultCmd, [System.Text.Encoding]::Unicode)
+  $cmdBytes = [System.IO.File]::ReadAllBytes($defaultCmd)
+  if ($cmdBytes.Length -ge 2 -and $cmdBytes[0] -eq 0xFF -and $cmdBytes[1] -eq 0xFE) { Write-Fail 'installed agency.cmd is UTF-16 and cmd.exe will not run it' $null } else { Write-Ok 'installed agency.cmd is not UTF-16' }
+  $launchPs1 = Join-Path $defaultBin 'agency-launch.ps1'
+  $utf8 = New-Object System.Text.UTF8Encoding $true
+  $stub = [System.IO.File]::ReadAllText($launchPs1, $utf8)
   if ($stub -notlike ('*' + $RepoRoot + '*')) { Write-Fail 'stub does not point at this repository' $null } else { Write-Ok 'stub points at the repository' }
   if (Test-Path -LiteralPath (Join-Path $defaultBin 'agency.sh')) { Write-Fail 'installer copied agency.sh' $null } else { Write-Ok 'installer does not copy agency.sh' }
   if ((Count-UserPathDir $defaultBin) -ne 1) { Write-Fail "user PATH count for default bin is $(Count-UserPathDir $defaultBin)" $null } else { Write-Ok 'user PATH contains the default bin once' }
@@ -294,7 +296,7 @@ try {
   $spaceInstall = Invoke-Installer -HostExe $Pwsh.Source -InstallerArgs @('-AgencyRoot', $copyRoot, '-BinDir', $spaceBin)
   Assert-Exit $spaceInstall 0 'install from a path that contains spaces and Chinese' | Out-Null
   $spaceCmd = Join-Path $spaceBin 'agency.cmd'
-  $spaceStub = [System.IO.File]::ReadAllText($spaceCmd, [System.Text.Encoding]::Unicode)
+  $spaceStub = [System.IO.File]::ReadAllText((Join-Path $spaceBin 'agency-launch.ps1'), (New-Object System.Text.UTF8Encoding $true))
   if ($spaceStub -notlike ('*' + $copyRoot + '*')) { Write-Fail 'spaced stub lost the repository path' $null } else { Write-Ok 'spaced stub keeps the repository path' }
   if ((Count-UserPathDir $spaceBin) -ne 1) { Write-Fail 'spaced bin PATH count is not 1' $null } else { Write-Ok 'spaced bin was added to the user PATH once' }
 
