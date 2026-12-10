@@ -267,7 +267,7 @@ function Write-AgencyStub {
   }
   # cmd.exe on current Windows does not execute a UTF-16 .cmd. Keep agency.cmd
   # ASCII and store the repository path in a UTF-8 PowerShell stub.
-  $cmdText = "@echo off`r`n`"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"%~dp0agency-launch.ps1`" %*`r`nexit /b %ERRORLEVEL%`r`n"
+  $cmdText = "@echo off`r`n`"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"%~dp0agency-launch.ps1`" %*`r`ncmd /c exit %ERRORLEVEL%`r`n"
   $ascii = New-Object System.Text.ASCIIEncoding
   [System.IO.File]::WriteAllText($Path, $cmdText, $ascii)
 

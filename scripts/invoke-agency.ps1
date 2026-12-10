@@ -102,18 +102,48 @@ if (-not $bash) {
 
 $userArgs = @()
 if ($args.Count -gt 0) { $userArgs = @($args) }
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = $bash
-$psi.Arguments = ConvertTo-Win32Argument (@($agencySh) + $userArgs)
-$psi.UseShellExecute = $false
-try { $psi.EnvironmentVariables['LANG'] = 'C.UTF-8' } catch { }
-try { $psi.EnvironmentVariables['LC_ALL'] = 'C.UTF-8' } catch { }
+$exitFile = [System.IO.Path]::GetTempFileName()
+$runner = Join-Path ([System.IO.Path]::GetTempPath()) ('agency-runner-' + [guid]::NewGuid().ToString('n') + '.sh')
+$runnerBody = @'
+set +e
+"$1" "${@:2}"
+status=$?
+out="$AGENCY_EXIT_FILE"
+case "$out" in
+  [A-Za-z]:*) out="$(cygpath -u "$out")" ;;
+esac
+printf '%s' "$status" > "$out"
+exit "$status"
+'@
+$utf8 = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::WriteAllText($runner, ($runnerBody -replace "`r`n", "`n"), $utf8)
+$code = 0
 try {
-  $cwd = (Get-Location).ProviderPath
-} catch {
-  $cwd = [Environment]::CurrentDirectory
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $bash
+  $psi.Arguments = ConvertTo-Win32Argument (@($runner, $agencySh) + $userArgs)
+  $psi.UseShellExecute = $false
+  try { $psi.EnvironmentVariables['LANG'] = 'C.UTF-8' } catch { }
+  try { $psi.EnvironmentVariables['LC_ALL'] = 'C.UTF-8' } catch { }
+  try { $psi.EnvironmentVariables['AGENCY_EXIT_FILE'] = $exitFile } catch { }
+  try {
+    $cwd = (Get-Location).ProviderPath
+  } catch {
+    $cwd = [Environment]::CurrentDirectory
+  }
+  if (-not [string]::IsNullOrWhiteSpace($cwd)) { $psi.WorkingDirectory = $cwd }
+  $proc = [System.Diagnostics.Process]::Start($psi)
+  $proc.WaitForExit()
+  $codeText = ''
+  if (Test-Path -LiteralPath $exitFile) {
+    $codeText = ([System.IO.File]::ReadAllText($exitFile)).Trim()
+  }
+  if ($codeText -match '^\d+$') {
+    $code = [int]$codeText
+  } elseif ($proc.ExitCode -ne 0) {
+    $code = $proc.ExitCode
+  }
+} finally {
+  Remove-Item -LiteralPath $runner, $exitFile -Force -ErrorAction SilentlyContinue
 }
-if (-not [string]::IsNullOrWhiteSpace($cwd)) { $psi.WorkingDirectory = $cwd }
-$proc = [System.Diagnostics.Process]::Start($psi)
-$proc.WaitForExit()
-exit $proc.ExitCode
+exit $code
