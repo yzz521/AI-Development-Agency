@@ -49,16 +49,65 @@ function ConvertTo-Win32Argument {
   return ($parts -join ' ')
 }
 
+function Find-GitBash {
+  if (-not [string]::IsNullOrWhiteSpace($env:AGENCY_BASH)) {
+    if (Test-Path -LiteralPath $env:AGENCY_BASH -PathType Leaf) {
+      return [System.IO.Path]::GetFullPath($env:AGENCY_BASH)
+    }
+    return $null
+  }
+  if ($env:AGENCY_SKIP_BASH_SEARCH -eq '1') { return $null }
+  $candidates = New-Object System.Collections.Generic.List[string]
+  $roots = New-Object System.Collections.Generic.List[string]
+  if ($env:ProgramFiles) { $roots.Add($env:ProgramFiles) }
+  if (${env:ProgramFiles(x86)}) { $roots.Add(${env:ProgramFiles(x86)}) }
+  if ($env:LOCALAPPDATA) { $roots.Add((Join-Path $env:LOCALAPPDATA 'Programs')) }
+  foreach ($gitRoot in $roots) {
+    $git = Join-Path $gitRoot 'Git'
+    # usr\bin\bash.exe is the real binary. bin\bash.exe can drop the exit code.
+    $candidates.Add((Join-Path $git 'usr\bin\bash.exe'))
+    $candidates.Add((Join-Path $git 'bin\bash.exe'))
+  }
+  foreach ($key in @(
+      'HKCU:\Software\GitForWindows',
+      'HKLM:\Software\GitForWindows',
+      'HKLM:\Software\WOW6432Node\GitForWindows'
+    )) {
+    try {
+      $install = [string](Get-ItemProperty -Path $key -Name InstallPath -ErrorAction Stop).InstallPath
+    } catch { continue }
+    if ([string]::IsNullOrWhiteSpace($install)) { continue }
+    $install = $install.Trim().TrimEnd('\')
+    $candidates.Add((Join-Path $install 'usr\bin\bash.exe'))
+    $candidates.Add((Join-Path $install 'bin\bash.exe'))
+  }
+  foreach ($candidate in $candidates) {
+    if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+      return [System.IO.Path]::GetFullPath($candidate)
+    }
+  }
+  return $null
+}
+
+$agencySh = Join-Path $root 'scripts\agency.sh'
+if (-not (Test-Path -LiteralPath $agencySh -PathType Leaf)) {
+  [Console]::Error.WriteLine("agency: scripts\agency.sh not found under $root")
+  exit 1
+}
+$bash = Find-GitBash
+if (-not $bash) {
+  & (Join-Path $PSScriptRoot 'install-cli.ps1') -ShowBashMissing
+  exit 1
+}
+
 $userArgs = @()
 if ($args.Count -gt 0) { $userArgs = @($args) }
-$inner = ConvertTo-Win32Argument (@($agencyCmd) + $userArgs)
 $psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
-# A bare "exit /b" in this command line clears the code. Delayed expansion
-# captures it after call. agency: "!" in an argument is expanded by /v:on.
-# Upgrade path: pass the exit code through a side file if a path contains "!".
-$psi.Arguments = '/v:on /d /s /c "call ' + $inner + ' & exit /b !ERRORLEVEL!"'
+$psi.FileName = $bash
+$psi.Arguments = ConvertTo-Win32Argument (@($agencySh) + $userArgs)
 $psi.UseShellExecute = $false
+try { $psi.EnvironmentVariables['LANG'] = 'C.UTF-8' } catch { }
+try { $psi.EnvironmentVariables['LC_ALL'] = 'C.UTF-8' } catch { }
 try {
   $cwd = (Get-Location).ProviderPath
 } catch {
