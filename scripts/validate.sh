@@ -166,7 +166,455 @@ grep -q 'agency-pin:begin' AGENTS.md && ok "AGENTS.md 含钉死段标记" || fai
 [ -f docs/project-memory.md ] && ok "docs/project-memory.md" || fail "缺少项目记忆说明"
 [ -f skills/agency-route/SKILL.md ] && ok "skills/agency-route" || fail "缺少 agency-route 技能"
 [ -f skills/ui-ux-review/SKILL.md ] && ok "skills/ui-ux-review" || fail "缺少 ui-ux-review 技能"
-grep -q '^name: ui-ux-reviewgrep -q '^name: git-commit$' skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
+grep -q "name: ui-ux-review" skills/ui-ux-review/SKILL.md && ok "ui-ux-review frontmatter" || fail "ui-ux-review 缺 name frontmatter"
+grep -q '^name: git-commit
+[ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
+
+route_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r type id pattern agents rules wf risk st hint <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "路由表空 id: $line"; route_bad=$((route_bad+1)); continue; }
+  case "$type" in always|file|keyword) ;; *) fail "路由表非法 type: $type ($id)"; route_bad=$((route_bad+1));; esac
+  rest="${rules},"
+  while [ -n "$rest" ]; do
+    ref="${rest%%,*}"; rest="${rest#*,}"
+    ref="$(printf '%s' "$ref" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ref" ] && continue
+    [ -f "$ref" ] || { fail "路由表 $id 引用缺失: $ref"; route_bad=$((route_bad+1)); }
+  done
+  rest="${agents},"
+  while [ -n "$rest" ]; do
+    ag="${rest%%,*}"; rest="${rest#*,}"
+    ag="$(printf '%s' "$ag" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ag" ] && continue
+    find agents -name "$ag.md" | grep -q . || { fail "路由表 $id Agent 不存在: $ag"; route_bad=$((route_bad+1)); }
+  done
+  if [ -n "$wf" ] && [ ! -f "$wf" ]; then
+    fail "路由表 $id workflow 缺失: $wf"; route_bad=$((route_bad+1))
+  fi
+done < routes/table.tsv
+[ "$route_bad" -eq 0 ] && ok "路由表引用全部可解析"
+
+# 10. 被路由规则必须有摘要区（evolution.md 除外）
+sum_bad=0
+while IFS= read -r f; do
+  case "$f" in rules/evolution.md) continue;; esac
+  grep -q '^## 摘要（注入用）$' "$f" || { fail "$f 缺少 ## 摘要（注入用）"; sum_bad=$((sum_bad+1)); }
+done < <(find rules -name '*.md')
+[ "$sum_bad" -eq 0 ] && ok "被分发规则均含摘要区"
+
+# 11. 路由自测
+if bash scripts/route-selftest.sh >/tmp/agency-route-selftest.log 2>&1; then
+  ok "route-selftest"
+else
+  fail "route-selftest 失败（见 /tmp/agency-route-selftest.log）"
+  cat /tmp/agency-route-selftest.log >&2 || true
+fi
+
+# 12. 增量门禁 catalog + 技能 + 契约
+echo "── 增量门禁 ──"
+[ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
+[ -f scripts/check.sh ] && ok "scripts/check.sh" || fail "缺少 scripts/check.sh"
+[ -f contracts/check-contract.md ] && ok "contracts/check-contract.md" || fail "缺少门禁契约"
+[ -f skills/agency-check/SKILL.md ] && ok "skills/agency-check" || fail "缺少 agency-check 技能"
+[ -f templates/githooks/pre-commit ] && ok "templates/githooks/pre-commit" || fail "缺少 hook 模板"
+[ -f templates/githooks/commit-msg ] && ok "templates/githooks/commit-msg" || fail "缺少 commit-msg 钩子模板"
+[ -f templates/github-workflows/agency-check.yml ] && ok "templates/github-workflows/agency-check.yml" || fail "缺少 CI 模板"
+[ -f templates/agency-check.conf ] && ok "templates/agency-check.conf" || fail "缺少 agency-check.conf 模板"
+grep -q '^name: agency-check$' skills/agency-check/SKILL.md && ok "agency-check frontmatter" || fail "agency-check 缺 name frontmatter"
+
+check_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r id default severity globs engine rule message <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "门禁表空 id: $line"; check_bad=$((check_bad+1)); continue; }
+  case "$default" in on|off) ;; *) fail "门禁表 $id 非法 default: $default"; check_bad=$((check_bad+1));; esac
+  [ -f "$rule" ] || { fail "门禁表 $id 规则缺失: $rule"; check_bad=$((check_bad+1)); }
+  grep -q "${engine})" scripts/check.sh || { fail "门禁表 $id engine 未实现: $engine"; check_bad=$((check_bad+1)); }
+done < checks/catalog.tsv
+[ "$check_bad" -eq 0 ] && ok "门禁表引用与 engine 可解析"
+
+if bash scripts/check-selftest.sh >/tmp/agency-check-selftest.log 2>&1; then
+  ok "check-selftest"
+else
+  fail "check-selftest 失败（见 /tmp/agency-check-selftest.log）"
+  cat /tmp/agency-check-selftest.log >&2 || true
+fi
+
+if bash scripts/git-hook-selftest.sh >/tmp/agency-git-hook-selftest.log 2>&1; then
+  ok "git-hook-selftest"
+else
+  fail "git-hook-selftest 失败（见 /tmp/agency-git-hook-selftest.log）"
+  cat /tmp/agency-git-hook-selftest.log >&2 || true
+fi
+
+if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
+  ok "memory-selftest"
+else
+  fail "memory-selftest 失败（见 /tmp/agency-memory-selftest.log）"
+  cat /tmp/agency-memory-selftest.log >&2 || true
+fi
+
+if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then
+  ok "stop-hook-selftest"
+else
+  fail "stop-hook-selftest 失败（见 /tmp/agency-stop-hook-selftest.log）"
+  cat /tmp/agency-stop-hook-selftest.log >&2 || true
+fi
+
+grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/cursor-rules/agency-router.mdc \
+  && ok "钉死段含 feedback 回执" \
+  || fail "钉死段缺少 agency-feedback 回执"
+
+echo
+echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
+[ "$FAIL" -eq 0 ]
+ skills/ui-ux-review/SKILL.md && ok "ui-ux-review frontmatter" || fail "ui-ux-review 缺 name frontmatter"
+[ -f rules/ui-ux-design.md ] && ok "rules/ui-ux-design.md" || fail "缺少 UI/UX 设计规则"
+[ -f skills/git-commit/SKILL.md ] && ok "skills/git-commit" || fail "缺少 git-commit 技能"
+grep -q '^name: git-commit$' skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
+[ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
+
+route_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r type id pattern agents rules wf risk st hint <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "路由表空 id: $line"; route_bad=$((route_bad+1)); continue; }
+  case "$type" in always|file|keyword) ;; *) fail "路由表非法 type: $type ($id)"; route_bad=$((route_bad+1));; esac
+  rest="${rules},"
+  while [ -n "$rest" ]; do
+    ref="${rest%%,*}"; rest="${rest#*,}"
+    ref="$(printf '%s' "$ref" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ref" ] && continue
+    [ -f "$ref" ] || { fail "路由表 $id 引用缺失: $ref"; route_bad=$((route_bad+1)); }
+  done
+  rest="${agents},"
+  while [ -n "$rest" ]; do
+    ag="${rest%%,*}"; rest="${rest#*,}"
+    ag="$(printf '%s' "$ag" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ag" ] && continue
+    find agents -name "$ag.md" | grep -q . || { fail "路由表 $id Agent 不存在: $ag"; route_bad=$((route_bad+1)); }
+  done
+  if [ -n "$wf" ] && [ ! -f "$wf" ]; then
+    fail "路由表 $id workflow 缺失: $wf"; route_bad=$((route_bad+1))
+  fi
+done < routes/table.tsv
+[ "$route_bad" -eq 0 ] && ok "路由表引用全部可解析"
+
+# 10. 被路由规则必须有摘要区（evolution.md 除外）
+sum_bad=0
+while IFS= read -r f; do
+  case "$f" in rules/evolution.md) continue;; esac
+  grep -q '^## 摘要（注入用）$' "$f" || { fail "$f 缺少 ## 摘要（注入用）"; sum_bad=$((sum_bad+1)); }
+done < <(find rules -name '*.md')
+[ "$sum_bad" -eq 0 ] && ok "被分发规则均含摘要区"
+
+# 11. 路由自测
+if bash scripts/route-selftest.sh >/tmp/agency-route-selftest.log 2>&1; then
+  ok "route-selftest"
+else
+  fail "route-selftest 失败（见 /tmp/agency-route-selftest.log）"
+  cat /tmp/agency-route-selftest.log >&2 || true
+fi
+
+# 12. 增量门禁 catalog + 技能 + 契约
+echo "── 增量门禁 ──"
+[ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
+[ -f scripts/check.sh ] && ok "scripts/check.sh" || fail "缺少 scripts/check.sh"
+[ -f contracts/check-contract.md ] && ok "contracts/check-contract.md" || fail "缺少门禁契约"
+[ -f skills/agency-check/SKILL.md ] && ok "skills/agency-check" || fail "缺少 agency-check 技能"
+[ -f templates/githooks/pre-commit ] && ok "templates/githooks/pre-commit" || fail "缺少 hook 模板"
+[ -f templates/githooks/commit-msg ] && ok "templates/githooks/commit-msg" || fail "缺少 commit-msg 钩子模板"
+[ -f templates/github-workflows/agency-check.yml ] && ok "templates/github-workflows/agency-check.yml" || fail "缺少 CI 模板"
+[ -f templates/agency-check.conf ] && ok "templates/agency-check.conf" || fail "缺少 agency-check.conf 模板"
+grep -q '^name: agency-check$' skills/agency-check/SKILL.md && ok "agency-check frontmatter" || fail "agency-check 缺 name frontmatter"
+
+check_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r id default severity globs engine rule message <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "门禁表空 id: $line"; check_bad=$((check_bad+1)); continue; }
+  case "$default" in on|off) ;; *) fail "门禁表 $id 非法 default: $default"; check_bad=$((check_bad+1));; esac
+  [ -f "$rule" ] || { fail "门禁表 $id 规则缺失: $rule"; check_bad=$((check_bad+1)); }
+  grep -q "${engine})" scripts/check.sh || { fail "门禁表 $id engine 未实现: $engine"; check_bad=$((check_bad+1)); }
+done < checks/catalog.tsv
+[ "$check_bad" -eq 0 ] && ok "门禁表引用与 engine 可解析"
+
+if bash scripts/check-selftest.sh >/tmp/agency-check-selftest.log 2>&1; then
+  ok "check-selftest"
+else
+  fail "check-selftest 失败（见 /tmp/agency-check-selftest.log）"
+  cat /tmp/agency-check-selftest.log >&2 || true
+fi
+
+if bash scripts/git-hook-selftest.sh >/tmp/agency-git-hook-selftest.log 2>&1; then
+  ok "git-hook-selftest"
+else
+  fail "git-hook-selftest 失败（见 /tmp/agency-git-hook-selftest.log）"
+  cat /tmp/agency-git-hook-selftest.log >&2 || true
+fi
+
+if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
+  ok "memory-selftest"
+else
+  fail "memory-selftest 失败（见 /tmp/agency-memory-selftest.log）"
+  cat /tmp/agency-memory-selftest.log >&2 || true
+fi
+
+if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then
+  ok "stop-hook-selftest"
+else
+  fail "stop-hook-selftest 失败（见 /tmp/agency-stop-hook-selftest.log）"
+  cat /tmp/agency-stop-hook-selftest.log >&2 || true
+fi
+
+grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/cursor-rules/agency-router.mdc \
+  && ok "钉死段含 feedback 回执" \
+  || fail "钉死段缺少 agency-feedback 回执"
+
+echo
+echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
+[ "$FAIL" -eq 0 ]
+ skills/ui-ux-review/SKILL.md && ok "ui-ux-review frontmatter" || fail "ui-ux-review 缺 name frontmatter"
+grep -q '^name: git-commit$' skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
+[ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
+
+route_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r type id pattern agents rules wf risk st hint <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "路由表空 id: $line"; route_bad=$((route_bad+1)); continue; }
+  case "$type" in always|file|keyword) ;; *) fail "路由表非法 type: $type ($id)"; route_bad=$((route_bad+1));; esac
+  rest="${rules},"
+  while [ -n "$rest" ]; do
+    ref="${rest%%,*}"; rest="${rest#*,}"
+    ref="$(printf '%s' "$ref" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ref" ] && continue
+    [ -f "$ref" ] || { fail "路由表 $id 引用缺失: $ref"; route_bad=$((route_bad+1)); }
+  done
+  rest="${agents},"
+  while [ -n "$rest" ]; do
+    ag="${rest%%,*}"; rest="${rest#*,}"
+    ag="$(printf '%s' "$ag" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ag" ] && continue
+    find agents -name "$ag.md" | grep -q . || { fail "路由表 $id Agent 不存在: $ag"; route_bad=$((route_bad+1)); }
+  done
+  if [ -n "$wf" ] && [ ! -f "$wf" ]; then
+    fail "路由表 $id workflow 缺失: $wf"; route_bad=$((route_bad+1))
+  fi
+done < routes/table.tsv
+[ "$route_bad" -eq 0 ] && ok "路由表引用全部可解析"
+
+# 10. 被路由规则必须有摘要区（evolution.md 除外）
+sum_bad=0
+while IFS= read -r f; do
+  case "$f" in rules/evolution.md) continue;; esac
+  grep -q '^## 摘要（注入用）$' "$f" || { fail "$f 缺少 ## 摘要（注入用）"; sum_bad=$((sum_bad+1)); }
+done < <(find rules -name '*.md')
+[ "$sum_bad" -eq 0 ] && ok "被分发规则均含摘要区"
+
+# 11. 路由自测
+if bash scripts/route-selftest.sh >/tmp/agency-route-selftest.log 2>&1; then
+  ok "route-selftest"
+else
+  fail "route-selftest 失败（见 /tmp/agency-route-selftest.log）"
+  cat /tmp/agency-route-selftest.log >&2 || true
+fi
+
+# 12. 增量门禁 catalog + 技能 + 契约
+echo "── 增量门禁 ──"
+[ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
+[ -f scripts/check.sh ] && ok "scripts/check.sh" || fail "缺少 scripts/check.sh"
+[ -f contracts/check-contract.md ] && ok "contracts/check-contract.md" || fail "缺少门禁契约"
+[ -f skills/agency-check/SKILL.md ] && ok "skills/agency-check" || fail "缺少 agency-check 技能"
+[ -f templates/githooks/pre-commit ] && ok "templates/githooks/pre-commit" || fail "缺少 hook 模板"
+[ -f templates/githooks/commit-msg ] && ok "templates/githooks/commit-msg" || fail "缺少 commit-msg 钩子模板"
+[ -f templates/github-workflows/agency-check.yml ] && ok "templates/github-workflows/agency-check.yml" || fail "缺少 CI 模板"
+[ -f templates/agency-check.conf ] && ok "templates/agency-check.conf" || fail "缺少 agency-check.conf 模板"
+grep -q '^name: agency-check$' skills/agency-check/SKILL.md && ok "agency-check frontmatter" || fail "agency-check 缺 name frontmatter"
+
+check_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r id default severity globs engine rule message <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "门禁表空 id: $line"; check_bad=$((check_bad+1)); continue; }
+  case "$default" in on|off) ;; *) fail "门禁表 $id 非法 default: $default"; check_bad=$((check_bad+1));; esac
+  [ -f "$rule" ] || { fail "门禁表 $id 规则缺失: $rule"; check_bad=$((check_bad+1)); }
+  grep -q "${engine})" scripts/check.sh || { fail "门禁表 $id engine 未实现: $engine"; check_bad=$((check_bad+1)); }
+done < checks/catalog.tsv
+[ "$check_bad" -eq 0 ] && ok "门禁表引用与 engine 可解析"
+
+if bash scripts/check-selftest.sh >/tmp/agency-check-selftest.log 2>&1; then
+  ok "check-selftest"
+else
+  fail "check-selftest 失败（见 /tmp/agency-check-selftest.log）"
+  cat /tmp/agency-check-selftest.log >&2 || true
+fi
+
+if bash scripts/git-hook-selftest.sh >/tmp/agency-git-hook-selftest.log 2>&1; then
+  ok "git-hook-selftest"
+else
+  fail "git-hook-selftest 失败（见 /tmp/agency-git-hook-selftest.log）"
+  cat /tmp/agency-git-hook-selftest.log >&2 || true
+fi
+
+if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
+  ok "memory-selftest"
+else
+  fail "memory-selftest 失败（见 /tmp/agency-memory-selftest.log）"
+  cat /tmp/agency-memory-selftest.log >&2 || true
+fi
+
+if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then
+  ok "stop-hook-selftest"
+else
+  fail "stop-hook-selftest 失败（见 /tmp/agency-stop-hook-selftest.log）"
+  cat /tmp/agency-stop-hook-selftest.log >&2 || true
+fi
+
+grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/cursor-rules/agency-router.mdc \
+  && ok "钉死段含 feedback 回执" \
+  || fail "钉死段缺少 agency-feedback 回执"
+
+echo
+echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
+[ "$FAIL" -eq 0 ]
+ skills/ui-ux-review/SKILL.md && ok "ui-ux-review frontmatter" || fail "ui-ux-review 缺 name frontmatter"
+[ -f rules/ui-ux-design.md ] && ok "rules/ui-ux-design.md" || fail "缺少 UI/UX 设计规则"
+[ -f skills/git-commit/SKILL.md ] && ok "skills/git-commit" || fail "缺少 git-commit 技能"
+grep -q '^name: git-commit$' skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
+[ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
+
+route_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r type id pattern agents rules wf risk st hint <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "路由表空 id: $line"; route_bad=$((route_bad+1)); continue; }
+  case "$type" in always|file|keyword) ;; *) fail "路由表非法 type: $type ($id)"; route_bad=$((route_bad+1));; esac
+  rest="${rules},"
+  while [ -n "$rest" ]; do
+    ref="${rest%%,*}"; rest="${rest#*,}"
+    ref="$(printf '%s' "$ref" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ref" ] && continue
+    [ -f "$ref" ] || { fail "路由表 $id 引用缺失: $ref"; route_bad=$((route_bad+1)); }
+  done
+  rest="${agents},"
+  while [ -n "$rest" ]; do
+    ag="${rest%%,*}"; rest="${rest#*,}"
+    ag="$(printf '%s' "$ag" | sed 's/^ *//;s/ *$//')"
+    [ -z "$ag" ] && continue
+    find agents -name "$ag.md" | grep -q . || { fail "路由表 $id Agent 不存在: $ag"; route_bad=$((route_bad+1)); }
+  done
+  if [ -n "$wf" ] && [ ! -f "$wf" ]; then
+    fail "路由表 $id workflow 缺失: $wf"; route_bad=$((route_bad+1))
+  fi
+done < routes/table.tsv
+[ "$route_bad" -eq 0 ] && ok "路由表引用全部可解析"
+
+# 10. 被路由规则必须有摘要区（evolution.md 除外）
+sum_bad=0
+while IFS= read -r f; do
+  case "$f" in rules/evolution.md) continue;; esac
+  grep -q '^## 摘要（注入用）$' "$f" || { fail "$f 缺少 ## 摘要（注入用）"; sum_bad=$((sum_bad+1)); }
+done < <(find rules -name '*.md')
+[ "$sum_bad" -eq 0 ] && ok "被分发规则均含摘要区"
+
+# 11. 路由自测
+if bash scripts/route-selftest.sh >/tmp/agency-route-selftest.log 2>&1; then
+  ok "route-selftest"
+else
+  fail "route-selftest 失败（见 /tmp/agency-route-selftest.log）"
+  cat /tmp/agency-route-selftest.log >&2 || true
+fi
+
+# 12. 增量门禁 catalog + 技能 + 契约
+echo "── 增量门禁 ──"
+[ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
+[ -f scripts/check.sh ] && ok "scripts/check.sh" || fail "缺少 scripts/check.sh"
+[ -f contracts/check-contract.md ] && ok "contracts/check-contract.md" || fail "缺少门禁契约"
+[ -f skills/agency-check/SKILL.md ] && ok "skills/agency-check" || fail "缺少 agency-check 技能"
+[ -f templates/githooks/pre-commit ] && ok "templates/githooks/pre-commit" || fail "缺少 hook 模板"
+[ -f templates/githooks/commit-msg ] && ok "templates/githooks/commit-msg" || fail "缺少 commit-msg 钩子模板"
+[ -f templates/github-workflows/agency-check.yml ] && ok "templates/github-workflows/agency-check.yml" || fail "缺少 CI 模板"
+[ -f templates/agency-check.conf ] && ok "templates/agency-check.conf" || fail "缺少 agency-check.conf 模板"
+grep -q '^name: agency-check$' skills/agency-check/SKILL.md && ok "agency-check frontmatter" || fail "agency-check 缺 name frontmatter"
+
+check_bad=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in \#*|"") continue;; esac
+  IFS='|' read -r id default severity globs engine rule message <<EOF
+$line
+EOF
+  [ -n "$id" ] || { fail "门禁表空 id: $line"; check_bad=$((check_bad+1)); continue; }
+  case "$default" in on|off) ;; *) fail "门禁表 $id 非法 default: $default"; check_bad=$((check_bad+1));; esac
+  [ -f "$rule" ] || { fail "门禁表 $id 规则缺失: $rule"; check_bad=$((check_bad+1)); }
+  grep -q "${engine})" scripts/check.sh || { fail "门禁表 $id engine 未实现: $engine"; check_bad=$((check_bad+1)); }
+done < checks/catalog.tsv
+[ "$check_bad" -eq 0 ] && ok "门禁表引用与 engine 可解析"
+
+if bash scripts/check-selftest.sh >/tmp/agency-check-selftest.log 2>&1; then
+  ok "check-selftest"
+else
+  fail "check-selftest 失败（见 /tmp/agency-check-selftest.log）"
+  cat /tmp/agency-check-selftest.log >&2 || true
+fi
+
+if bash scripts/git-hook-selftest.sh >/tmp/agency-git-hook-selftest.log 2>&1; then
+  ok "git-hook-selftest"
+else
+  fail "git-hook-selftest 失败（见 /tmp/agency-git-hook-selftest.log）"
+  cat /tmp/agency-git-hook-selftest.log >&2 || true
+fi
+
+if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
+  ok "memory-selftest"
+else
+  fail "memory-selftest 失败（见 /tmp/agency-memory-selftest.log）"
+  cat /tmp/agency-memory-selftest.log >&2 || true
+fi
+
+if bash scripts/stop-hook-selftest.sh >/tmp/agency-stop-hook-selftest.log 2>&1; then
+  ok "stop-hook-selftest"
+else
+  fail "stop-hook-selftest 失败（见 /tmp/agency-stop-hook-selftest.log）"
+  cat /tmp/agency-stop-hook-selftest.log >&2 || true
+fi
+
+grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \
+  && grep -q 'agency-feedback: checked=yes recorded=' templates/cursor-rules/agency-router.mdc \
+  && ok "钉死段含 feedback 回执" \
+  || fail "钉死段缺少 agency-feedback 回执"
+
+echo
+echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
+[ "$FAIL" -eq 0 ]
+ skills/git-commit/SKILL.md && ok "git-commit frontmatter" || fail "git-commit 缺 name frontmatter"
 [ -f contracts/route-contract.md ] && ok "contracts/route-contract.md" || fail "缺少路由契约"
 
 route_bad=0
