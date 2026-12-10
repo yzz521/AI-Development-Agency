@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.6.0（2026-12-10）
+
+**Windows 原生 CLI（MINOR）**
+
+- 保留 `scripts/agency.sh` 作为唯一命令实现。新增 `scripts/agency.cmd` 与 `scripts/install-cli.ps1`，让 PowerShell 5.1、PowerShell 7 和 CMD 都能直接执行 `agency`。
+- 安装到 `%LOCALAPPDATA%\Programs\AI-Development-Agency\bin`，只修改当前用户 PATH，不重复添加，不改系统 PATH，不需要管理员。
+- 自动查找 Git for Windows 的 Bash；找不到时说明安装地址、`AGENCY_BASH` 和不要使用 WSL 的 `System32\bash.exe`。
+- Git Bash 中的 `./scripts/install-cli.sh` 在 Windows 上改为调用 PowerShell 安装器。macOS / Linux 仍安装原来的符号链接。
+- 支持带空格和中文的路径，并传递原命令的退出码。仓库内 `agency.sh` 更新后，已安装的启动器直接执行新脚本。
+
+
 ## v2.5.0（2026-12-07）
 
 **跨会话项目自动记忆（MINOR）**

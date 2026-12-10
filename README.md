@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.5.0**
+> 当前版本：**v2.6.0**
 
 AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
 
@@ -112,7 +112,8 @@ AI-Development-Agency/
 ## 4. 快速开始（30 秒）
 
 ```bash
-# 1) 安装 agency 命令到 PATH（~/.local/bin 或 ~/bin）
+# 1) macOS / Linux：安装 agency 命令到 PATH（~/.local/bin 或 ~/bin）
+#    Windows 见下方「4.2 在 Windows 上安装」
 ./scripts/install-cli.sh
 
 # 2) 接入你的项目：.ai/agency 软链 + 项目 AGENTS.md + 路由段 + 全部技能
@@ -151,6 +152,52 @@ agency evolve
 - 隐私：记忆默认仅保存在本机并由 `.ai/memory/.gitignore` 排除，不上传原始对话、不提交 Git。禁止保存密钥、令牌和患者/客户敏感信息。
 
 相关设计、命令、状态定义与边界见 [docs/project-memory.md](docs/project-memory.md)。
+
+## 4.2 在 Windows 上安装
+
+Windows 与 macOS、Linux 使用同一套命令。业务命令仍在 `scripts/agency.sh`，不另写一套。PowerShell 和 CMD 通过 `agency.cmd` 调用 Git for Windows 自带的 Bash。
+
+前提：安装 [Git for Windows](https://git-scm.com/download/win)，并保留 Git Bash。选择「仅当前用户」时不需要管理员。不要把 `C:\Windows\System32\bash.exe`（WSL 入口）当作 Git Bash。
+
+在 PowerShell 5.1 或 PowerShell 7 中，进入本仓库后执行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-cli.ps1
+```
+
+安装器会：
+
+- 把启动器写到 `%LOCALAPPDATA%\Programs\AI-Development-Agency\bin\agency.cmd`
+- 只把这个目录加入**当前用户** PATH；已存在则不重复添加
+- 不修改系统 PATH，不要求管理员
+
+然后**关闭并重新打开** PowerShell 或 CMD，执行：
+
+```text
+agency version
+agency help
+agency init C:\work\你的项目
+agency memory status C:\work\你的项目
+agency validate
+```
+
+`agency help`、`agency version`、`agency init`、`agency memory`、`agency validate` 以及其余现有子命令都经过同一个启动器。参数、退出码、带空格的路径和中文路径会原样交给 `scripts/agency.sh`。
+
+自定义目录：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-cli.ps1 -BinDir "D:\tools\agency bin"
+```
+
+在 Git Bash 里执行 `./scripts/install-cli.sh` 时，脚本会识别 Windows，并改走上面的 PowerShell 安装器。只在 Git Bash 里创建的符号链接不能给 PowerShell 和 CMD 用。需要给安装器指定目录时：
+
+```bash
+AGENCY_BIN="/d/tools/agency bin" ./scripts/install-cli.sh
+```
+
+Git 已安装但 `bash.exe` 不在默认路径时，设置当前用户环境变量 `AGENCY_BASH` 为 `bash.exe` 的完整路径，例如 `C:\Program Files\Git\bin\bash.exe`，然后重新打开终端。找不到 Git Bash 时，`agency` 和安装器都会给出下载地址和这条设置方法，并且不会改 PATH。
+
+`git pull` 更新仓库后，已安装的 `agency` 会直接运行仓库里的新 `scripts/agency.sh`，一般不用重装。仓库换了位置，或 `agency.cmd` 本身有变，再执行一次 `install-cli.ps1`。重复执行是安全的。
 
 ## 5. 当前覆盖的角色
 
