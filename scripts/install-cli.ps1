@@ -262,13 +262,28 @@ function Update-ProcessPath {
 function Write-AgencyStub {
   param([string]$Path, [string]$RepoRoot)
   $root = $RepoRoot.TrimEnd('\')
-  if ($root.IndexOf('"') -ge 0 -or $root.IndexOf("`n") -ge 0 -or $root.IndexOf("`r") -ge 0) {
-    throw "仓库路径包含引号或换行，无法写入 agency.cmd：$root"
+  if ($root.IndexOf("`n") -ge 0 -or $root.IndexOf("`r") -ge 0) {
+    throw "仓库路径包含换行，无法写入启动器：$root"
   }
-  $target = $root.Replace('%', '%%') + '\scripts\agency.cmd'
-  $text = "@echo off`r`ncall `"$target`" %*`r`nset `"RC=%ERRORLEVEL%`"`r`nexit /b %RC%`r`n"
-  $encoding = New-Object System.Text.UnicodeEncoding $false, $true
-  [System.IO.File]::WriteAllText($Path, $text, $encoding)
+  # cmd.exe on current Windows does not execute a UTF-16 .cmd. Keep agency.cmd
+  # ASCII and store the repository path in a UTF-8 PowerShell stub.
+  $cmdText = "@echo off`r`n`"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -File `"%~dp0agency-launch.ps1`" %*`r`ncmd /c exit %ERRORLEVEL%`r`n"
+  $ascii = New-Object System.Text.ASCIIEncoding
+  [System.IO.File]::WriteAllText($Path, $cmdText, $ascii)
+
+  $literal = $root.Replace("'", "''")
+  $ps = @"
+#Requires -Version 5.1
+`$env:AGENCY_ROOT = '$literal'
+`$global:AGENCY_EXIT = 0
+& (Join-Path `$env:AGENCY_ROOT 'scripts\invoke-agency.ps1') @args
+exit `$global:AGENCY_EXIT
+"@
+  $ps = ($ps -replace "`r`n", "`n" -replace "`n", "`r`n")
+  if (-not $ps.EndsWith("`r`n")) { $ps += "`r`n" }
+  $utf8 = New-Object System.Text.UTF8Encoding $true
+  $psPath = Join-Path (Split-Path -Parent $Path) 'agency-launch.ps1'
+  [System.IO.File]::WriteAllText($psPath, $ps, $utf8)
 }
 
 function Invoke-AgencySmoke {
@@ -306,7 +321,8 @@ $AgencyRoot = $AgencyRoot.TrimEnd('\')
 
 $agencySh = Join-Path $AgencyRoot 'scripts\agency.sh'
 $agencyCmd = Join-Path $AgencyRoot 'scripts\agency.cmd'
-foreach ($required in @($agencySh, $agencyCmd, $PSCommandPath)) {
+$invoke = Join-Path $AgencyRoot 'scripts\invoke-agency.ps1'
+foreach ($required in @($agencySh, $agencyCmd, $invoke, $PSCommandPath)) {
   if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
     throw "找不到 $required 。请在 AI-Development-Agency 仓库里运行 scripts\install-cli.ps1。"
   }

@@ -65,6 +65,28 @@ function ConvertTo-Win32Argument {
   return ($parts -join ' ')
 }
 
+function Set-StartInfoEnvironment {
+  param($StartInfo, [hashtable]$Extra)
+  if (-not $Extra) { return }
+  # PowerShell 7 enumerates StringDictionary and calls the method on each
+  # DictionaryEntry. Invoke the .NET method directly.
+  $dict = $StartInfo.EnvironmentVariables
+  $stringType = [type]([string])
+  $remove = [System.Collections.Specialized.StringDictionary].GetMethod('Remove', [type[]]@($stringType))
+  $item = [System.Collections.Specialized.StringDictionary].GetProperty('Item', [type[]]@($stringType))
+  if ($null -eq $remove -or $null -eq $item) {
+    throw '无法调用 StringDictionary.Remove 或 Item。'
+  }
+  foreach ($key in @($Extra.Keys)) {
+    $name = [string]$key
+    if ($null -eq $Extra[$key]) {
+      [void]$remove.Invoke($dict, @($name))
+    } else {
+      $item.SetValue($dict, [string]$Extra[$key], @($name))
+    }
+  }
+}
+
 function Invoke-Captured {
   param(
     [string]$FileName,
@@ -82,15 +104,7 @@ function Invoke-Captured {
   $psi.RedirectStandardError = $true
   $psi.StandardOutputEncoding = $utf8
   $psi.StandardErrorEncoding = $utf8
-  if ($ExtraEnv) {
-    foreach ($key in @($ExtraEnv.Keys)) {
-      if ($null -eq $ExtraEnv[$key]) {
-        if ($psi.EnvironmentVariables.Contains($key)) { [void]$psi.EnvironmentVariables.Remove($key) }
-      } else {
-        $psi.EnvironmentVariables[$key] = [string]$ExtraEnv[$key]
-      }
-    }
-  }
+  Set-StartInfoEnvironment -StartInfo $psi -Extra $ExtraEnv
   $proc = [System.Diagnostics.Process]::Start($psi)
   $outTask = $proc.StandardOutput.ReadToEndAsync()
   $errTask = $proc.StandardError.ReadToEndAsync()
@@ -204,7 +218,8 @@ if (Test-Path -LiteralPath $defaultCmd) {
   $backupCmd = Join-Path $env:TEMP ('agency-cmd-backup-' + [guid]::NewGuid().ToString('n'))
   Copy-Item -LiteralPath $defaultCmd -Destination $backupCmd -Force
 }
-$tempRoot = Join-Path $env:TEMP 'agency win test'
+# Git Bash maps the user Temp directory to /tmp, where ln fails on this path.
+$tempRoot = Join-Path $env:SystemDrive 'agency win test'
 $copyRoot = Join-Path $tempRoot '规范 仓库'
 $spaceBin = Join-Path $tempRoot 'bin dir'
 $project = Join-Path $tempRoot '演示 项目'
@@ -230,9 +245,11 @@ try {
   $first = Invoke-Installer -HostExe $PowerShell51 -InstallerArgs @()
   Assert-Exit $first 0 'install-cli.ps1 on Windows PowerShell 5.1' | Out-Null
   if (-not (Test-Path -LiteralPath $defaultCmd)) { Write-Fail "default launcher missing: $defaultCmd" $null } else { Write-Ok 'default launcher path' }
-  $bom = [System.IO.File]::ReadAllBytes($defaultCmd)
-  if ($bom.Length -lt 2 -or $bom[0] -ne 0xFF -or $bom[1] -ne 0xFE) { Write-Fail 'installed agency.cmd is not UTF-16 LE' $null } else { Write-Ok 'installed agency.cmd is UTF-16 LE' }
-  $stub = [System.IO.File]::ReadAllText($defaultCmd, [System.Text.Encoding]::Unicode)
+  $cmdBytes = [System.IO.File]::ReadAllBytes($defaultCmd)
+  if ($cmdBytes.Length -ge 2 -and $cmdBytes[0] -eq 0xFF -and $cmdBytes[1] -eq 0xFE) { Write-Fail 'installed agency.cmd is UTF-16 and cmd.exe will not run it' $null } else { Write-Ok 'installed agency.cmd is not UTF-16' }
+  $launchPs1 = Join-Path $defaultBin 'agency-launch.ps1'
+  $utf8 = New-Object System.Text.UTF8Encoding $true
+  $stub = [System.IO.File]::ReadAllText($launchPs1, $utf8)
   if ($stub -notlike ('*' + $RepoRoot + '*')) { Write-Fail 'stub does not point at this repository' $null } else { Write-Ok 'stub points at the repository' }
   if (Test-Path -LiteralPath (Join-Path $defaultBin 'agency.sh')) { Write-Fail 'installer copied agency.sh' $null } else { Write-Ok 'installer does not copy agency.sh' }
   if ((Count-UserPathDir $defaultBin) -ne 1) { Write-Fail "user PATH count for default bin is $(Count-UserPathDir $defaultBin)" $null } else { Write-Ok 'user PATH contains the default bin once' }
@@ -280,8 +297,18 @@ try {
   $spaceInstall = Invoke-Installer -HostExe $Pwsh.Source -InstallerArgs @('-AgencyRoot', $copyRoot, '-BinDir', $spaceBin)
   Assert-Exit $spaceInstall 0 'install from a path that contains spaces and Chinese' | Out-Null
   $spaceCmd = Join-Path $spaceBin 'agency.cmd'
-  $spaceStub = [System.IO.File]::ReadAllText($spaceCmd, [System.Text.Encoding]::Unicode)
-  if ($spaceStub -notlike ('*' + $copyRoot + '*')) { Write-Fail 'spaced stub lost the repository path' $null } else { Write-Ok 'spaced stub keeps the repository path' }
+  $spaceStub = [System.IO.File]::ReadAllText((Join-Path $spaceBin 'agency-launch.ps1'), (New-Object System.Text.UTF8Encoding $true))
+  $stubRoot = $null
+  if ($spaceStub -match "AGENCY_ROOT = '([^']*)'") { $stubRoot = $Matches[1] }
+  $stubFull = ''
+  $copyFull = ''
+  if ($stubRoot) { $stubFull = (Get-Item -LiteralPath $stubRoot).FullName.TrimEnd('\') }
+  if (Test-Path -LiteralPath $copyRoot) { $copyFull = (Get-Item -LiteralPath $copyRoot).FullName.TrimEnd('\') }
+  if ($stubFull -and [string]::Equals($stubFull, $copyFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+    Write-Ok 'spaced stub keeps the repository path'
+  } else {
+    Write-Fail "spaced stub root [$stubFull] != [$copyFull]" $null
+  }
   if ((Count-UserPathDir $spaceBin) -ne 1) { Write-Fail 'spaced bin PATH count is not 1' $null } else { Write-Ok 'spaced bin was added to the user PATH once' }
 
   $before = Invoke-CmdCommand -Command ('"' + $spaceCmd + '" version')
