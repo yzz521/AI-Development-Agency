@@ -68,6 +68,15 @@ rt_n="$(grep -n 'agency-router:begin' "$tmp/AGENTS.md" | head -1 | cut -d: -f1)"
   || { rm -rf "$tmp"; fail "钉死段应在路由段之前"; }
 rm -rf "$tmp"
 
+out="$("$ROUTE" --dir "$ROOT" --task "优化页面交互手感、视觉质量和无障碍体验" --stack vue)"
+assert_has "$out" "rules/ui-ux-design.md"
+assert_has "$out" "ui-designer"
+assert_has "$out" "design-reviewer"
+assert_has "$out" "risk: L2"
+
+out="$("$ROUTE" --dir "$ROOT" --task "无关闲聊" --stack java)"
+assert_no "$out" "rules/ui-ux-design.md"
+
 out="$("$ROUTE" --dir "$ROOT" --task "慢查询优化执行计划" --stack java)"
 assert_has "$out" "rules/performance.md"
 
