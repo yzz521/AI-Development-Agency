@@ -65,6 +65,46 @@ else
 fi
 rm -f /tmp/agency-shell-syntax.err
 
+# 5. Windows 启动器只转发到 agency.sh，不复制业务命令。
+if [ -f "$SCRIPT_DIR/agency.cmd" ] && grep -q 'agency.sh' "$SCRIPT_DIR/agency.cmd" && grep -q 'git-scm.com/download/win' "$SCRIPT_DIR/agency.cmd"; then
+  ok "agency.cmd 转发到 agency.sh，并提示安装 Git Bash"
+else
+  fail "agency.cmd 缺少启动器或 Git Bash 安装提示"
+fi
+if [ -f "$SCRIPT_DIR/install-cli.ps1" ] \
+  && grep -q 'LOCALAPPDATA' "$SCRIPT_DIR/install-cli.ps1" \
+  && grep -F -q 'Programs\AI-Development-Agency\bin' "$SCRIPT_DIR/install-cli.ps1" \
+  && grep -q 'RegistryValueOptions]::DoNotExpandEnvironmentNames' "$SCRIPT_DIR/install-cli.ps1" \
+  && grep -q 'ShowBashMissing' "$SCRIPT_DIR/install-cli.ps1" \
+  && ! grep -q 'cmd_init' "$SCRIPT_DIR/install-cli.ps1"; then
+  ok "install-cli.ps1 安装到用户目录且不复制业务命令"
+else
+  fail "install-cli.ps1 缺少用户 PATH 安装或混入了业务命令"
+fi
+win_line="$(grep -n 'MINGW' "$SCRIPT_DIR/install-cli.sh" | head -1 | cut -d: -f1)"
+ln_line="$(grep -n 'ln -sf' "$SCRIPT_DIR/install-cli.sh" | head -1 | cut -d: -f1)"
+if [ -n "$win_line" ] && [ -n "$ln_line" ] && [ "$win_line" -lt "$ln_line" ]; then
+  ok "Windows Git Bash 安装在创建 Unix 符号链接之前返回"
+else
+  fail "install-cli.sh 的 Windows 分支没有挡在 ln -sf 之前"
+fi
+if [ -f "$SCRIPT_DIR/win-cli-selftest.ps1" ] \
+  && grep -q 'AGENCY_SKIP_BASH_SEARCH' "$SCRIPT_DIR/win-cli-selftest.ps1" \
+  && grep -q 'memory save' "$SCRIPT_DIR/win-cli-selftest.ps1" \
+  && grep -q 'agency init' "$SCRIPT_DIR/win-cli-selftest.ps1" \
+  && grep -q 'powershell.exe' "$SCRIPT_DIR/win-cli-selftest.ps1" \
+  && grep -q 'pwsh' "$SCRIPT_DIR/win-cli-selftest.ps1"; then
+  ok "Windows CLI 自测覆盖 Bash 缺失、init、memory 和两种 PowerShell"
+else
+  fail "win-cli-selftest.ps1 缺少 Windows 场景"
+fi
+if grep -q 'windows-latest' "$AGENCY_ROOT/.github/workflows/validate.yml" \
+  && grep -q 'win-cli-selftest.ps1' "$AGENCY_ROOT/.github/workflows/validate.yml"; then
+  ok "GitHub Actions 包含 windows-latest CLI 自测"
+else
+  fail "validate workflow 没有 windows-latest CLI 自测"
+fi
+
 echo
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

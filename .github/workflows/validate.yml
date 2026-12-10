@@ -12,3 +12,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run agency validate
         run: bash scripts/validate.sh
+
+  windows-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows CLI self-test
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/win-cli-selftest.ps1
+      - name: agency validate via agency.cmd
+        shell: cmd
+        run: scripts\agency.cmd validate

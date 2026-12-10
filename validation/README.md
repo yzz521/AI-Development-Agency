@@ -36,5 +36,5 @@ agency validate
 
 ## CI 接入
 
-`scripts/validate.sh` 已接入 GitHub Actions（`.github/workflows/validate.yml`），每次 push/PR 自动执行。
+`scripts/validate.sh` 已接入 GitHub Actions（`.github/workflows/validate.yml`），每次 push/PR 在 `ubuntu-latest` 上自动执行。同一 workflow 的 `windows-latest` 作业运行 `scripts/win-cli-selftest.ps1`，并再通过 `scripts/agency.cmd validate` 跑一遍规范库校验。
 本地提交前建议运行一次，确保规则库变更不破坏引用。
