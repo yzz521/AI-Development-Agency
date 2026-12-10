@@ -65,6 +65,28 @@ function ConvertTo-Win32Argument {
   return ($parts -join ' ')
 }
 
+function Set-StartInfoEnvironment {
+  param($StartInfo, [hashtable]$Extra)
+  if (-not $Extra) { return }
+  # PowerShell 7 enumerates StringDictionary and calls the method on each
+  # DictionaryEntry. Invoke the .NET method directly.
+  $dict = $StartInfo.EnvironmentVariables
+  $stringType = [type]([string])
+  $remove = [System.Collections.Specialized.StringDictionary].GetMethod('Remove', [type[]]@($stringType))
+  $item = [System.Collections.Specialized.StringDictionary].GetProperty('Item', [type[]]@($stringType))
+  if ($null -eq $remove -or $null -eq $item) {
+    throw '无法调用 StringDictionary.Remove 或 Item。'
+  }
+  foreach ($key in @($Extra.Keys)) {
+    $name = [string]$key
+    if ($null -eq $Extra[$key]) {
+      [void]$remove.Invoke($dict, @($name))
+    } else {
+      $item.SetValue($dict, [string]$Extra[$key], @($name))
+    }
+  }
+}
+
 function Invoke-Captured {
   param(
     [string]$FileName,
@@ -82,15 +104,7 @@ function Invoke-Captured {
   $psi.RedirectStandardError = $true
   $psi.StandardOutputEncoding = $utf8
   $psi.StandardErrorEncoding = $utf8
-  if ($ExtraEnv) {
-    foreach ($key in @($ExtraEnv.Keys)) {
-      if ($null -eq $ExtraEnv[$key]) {
-        if ($psi.EnvironmentVariables.Contains($key)) { [void]$psi.EnvironmentVariables.Remove($key) }
-      } else {
-        $psi.EnvironmentVariables[$key] = [string]$ExtraEnv[$key]
-      }
-    }
-  }
+  Set-StartInfoEnvironment -StartInfo $psi -Extra $ExtraEnv
   $proc = [System.Diagnostics.Process]::Start($psi)
   $outTask = $proc.StandardOutput.ReadToEndAsync()
   $errTask = $proc.StandardError.ReadToEndAsync()
