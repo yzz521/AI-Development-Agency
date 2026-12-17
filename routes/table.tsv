@@ -27,3 +27,9 @@ keyword|perf|性能,慢查询,吞吐,执行计划,profiler,优化延迟|sqlserve
 keyword|sec-review|安全审查,漏洞,cve,blocker|security-reviewer|rules/security.md|||any|安全问题按 Blocker/High/Medium/Low 分级
 keyword|bug|bug,修复,报错,回归,npe,exception|||workflows/bug-fixing.md|L1|any|修根因；grep 所有调用方
 keyword|git|git,commit,分支,pull request,约定式提交,conventional commit,hotfix,语义化版本,commitlint,提交信息,直推 main||rules/git.md||L1|any|约定式提交；独立分支+PR；禁直推主干；模型以项目 AGENTS.md 为准
+keyword|architecture|架构设计,模块边界,依赖方向,DDD,领域建模,洁净架构,设计模式|software-architect|rules/architecture.md|workflows/feature-development.md|L2|any|识别业务边界、数据所有权和依赖方向；仅在复杂度成立时采用架构模式
+keyword|api-governance|OpenAPI,API契约,接口幂等,幂等键,统一错误码,接口版本,游标分页,ETag,SSE,Webhook|api-designer,api-tester|rules/api.md|workflows/backend-development.md|L2|any|先定义契约；写操作幂等；错误码稳定；分页和版本兼容明确
+keyword|cache-concurrency|缓存,cache,缓存穿透,缓存击穿,缓存雪崩,布隆过滤器,限流,令牌桶,滑动窗口,分布式锁,背压,削峰,多级缓存,并发控制|java-developer,sqlserver-performance,software-architect|rules/caching-concurrency.md,rules/performance.md|workflows/backend-development.md|L2|any|缓存一致性先行；锁定义租约与 fencing；队列有界并具备背压
+keyword|reliability|熔断,服务降级,指数退避,重试策略,全链路超时,舱壁,死信队列,优雅停机,健康检查,就绪探针,故障转移|software-architect,java-developer,python-developer|rules/reliability.md|workflows/backend-development.md|L2|any|外部调用有 deadline；重试分类且有预算；故障隔离和恢复可验证
+keyword|testing|单元测试,集成测试,端到端测试,E2E,契约测试,模糊测试,Fuzzing,压力测试,负载测试,回归测试|qa-engineer,api-tester|rules/testing.md|workflows/feature-development.md|L2|any|按风险设计测试；覆盖边界、回归、契约及容量场景
+keyword|observability|可观测性,结构化日志,TraceID,链路追踪,黄金四指标,SLO,错误预算,告警收敛,火焰图,内存快照,审计日志|software-architect,qa-engineer,security-reviewer|rules/observability.md|workflows/release.md|L2|any|日志、指标、追踪分层；审计独立保护；告警可行动；SLO 可验证

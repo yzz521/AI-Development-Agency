@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.7.0**
+> 当前版本：**v2.8.0**
 
 AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
 
@@ -53,6 +53,23 @@ AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 
 
 `rules/ui-ux-design.md` 将交互精度、响应速度、状态连续性、信息架构、视觉工艺、人体工学、无障碍、AI 交互和容错伦理整理为可路由的专项标准。页面设计、交互优化和体验评审任务会自动命中；不会要求每个页面机械实现全部设计模式。`skills/ui-ux-review/` 提供基于真实页面和可复现证据的审查流程。
 
+## 工程能力规则（v2.8.0）
+
+本版本新增六个按任务条件加载的工程能力域：
+
+| 规则 | 主要覆盖 | 典型触发场景 |
+| --- | --- | --- |
+| `rules/architecture.md` | 模块边界、依赖方向、DDD、架构取舍 | 架构设计、重构、跨模块调整 |
+| `rules/api.md` | API 契约、幂等、错误码、分页、版本演进 | 新增接口、前后端联调、Webhook |
+| `rules/caching-concurrency.md` | 缓存一致性、分布式锁、限流、背压 | 热点缓存、高并发、队列积压 |
+| `rules/reliability.md` | 超时、重试、熔断、降级、恢复 | 外部依赖、异步任务、生产故障 |
+| `rules/testing.md` | 单元 / 集成 / E2E、契约、Fuzz、压力测试 | 开发、Bug 修复、发布验收 |
+| `rules/observability.md` | 日志、指标、追踪、审计、SLO | 排障、上线、监控和告警 |
+
+`docs/engineering-patterns.md` 是按需查阅的设计模式参考，不作为常驻强制规则。SQL Server 事务、并发控制与版本化迁移补充在 `rules/sqlserver.md`。
+
+这些内容不会在每个任务中全部加载，由 `routes/table.tsv` 按任务关键词选择规则、Agent 和工作流；架构模式及技术策略必须结合真实场景，不机械套用。
+
 ## 2. 重要边界
 
 **当前仓库不是 Multi-Agent Runtime。**
@@ -94,7 +111,7 @@ AI-Development-Agency/
 │   ├── product/              # 产品 / 需求 / 项目管理
 │   └── quality/              # QA / 测试 / Review / Security
 │
-├── rules/                    # 通用技术与研发规则
+├── rules/                    # 通用技术与研发规则（架构 / API / 并发 / 可靠性 / 测试 / 可观测性）
 ├── workflows/                # 常见研发流程
 ├── context/                  # 项目与技术背景
 ├── adapters/                 # Codex / Reasonix / DeepSeek Harness
@@ -108,7 +125,7 @@ AI-Development-Agency/
 ├── profiles/                 # 可选个人偏好配置（不作为团队强制规则）
 ├── scripts/                  # 工具链：agency CLI + 初始化 / 校验 / 进化脚本
 ├── templates/                # 项目 AGENTS.md / hook / CI / 提案等模板
-├── docs/                     # 使用手册、规则清单、批量初始化、团队推广方案、载体归属迁移清单
+├── docs/                     # 使用手册、设计模式参考、规则清单、批量初始化、团队推广方案、载体归属迁移清单
 ├── CHANGELOG.md              # 规则版本变更记录
 └── .github/                  # CI（validate.yml 规范守门）
 ```
