@@ -107,4 +107,4 @@ out="$("$ROUTE" --dir "$ROOT" --task "完善结构化日志、TraceID 链路追�
 assert_has "$out" "rules/observability.md"
 assert_has "$out" "security-reviewer"
 
-echo "route-selftest OK"echo "route-selftest OK"
+echo "route-selftest OK"
