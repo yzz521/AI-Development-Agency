@@ -83,4 +83,28 @@ assert_no "$out" "rules/ui-ux-design.md"
 out="$("$ROUTE" --dir "$ROOT" --task "慢查询优化执行计划" --stack java)"
 assert_has "$out" "rules/performance.md"
 
+out="$("$ROUTE" --dir "$ROOT" --task "评估 DDD 领域模型、模块边界和依赖方向" --stack java)"
+assert_has "$out" "rules/architecture.md"
+assert_has "$out" "software-architect"
+
+out="$("$ROUTE" --dir "$ROOT" --task "设计 OpenAPI 契约、接口幂等键和统一错误码" --stack java)"
+assert_has "$out" "rules/api.md"
+assert_has "$out" "api-designer"
+
+out="$("$ROUTE" --dir "$ROOT" --task "排查 Redis 缓存击穿、分布式锁和背压" --stack java)"
+assert_has "$out" "rules/caching-concurrency.md"
+assert_has "$out" "sqlserver-performance"
+
+out="$("$ROUTE" --dir "$ROOT" --task "设计熔断降级、指数退避重试和优雅停机" --stack java)"
+assert_has "$out" "rules/reliability.md"
+assert_has "$out" "software-architect"
+
+out="$("$ROUTE" --dir "$ROOT" --task "补充端到端 E2E、契约测试和压力测试" --stack java)"
+assert_has "$out" "rules/testing.md"
+assert_has "$out" "qa-engineer"
+
+out="$("$ROUTE" --dir "$ROOT" --task "完善结构化日志、TraceID 链路追踪和 SLO 告警" --stack java)"
+assert_has "$out" "rules/observability.md"
+assert_has "$out" "security-reviewer"
+
 echo "route-selftest OK"
