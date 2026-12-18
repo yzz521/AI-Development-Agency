@@ -62,7 +62,7 @@ else
 fi
 grep -q '^### 7\. 简单问题优先简答$' rules/communication.md && grep -q '默认用 \*\*1—3 句话\*\*' rules/communication.md && ok "communication 简答约束" || fail "communication 缺少简单问题简答约束"
 [ -f CHANGELOG.md ] && ok "CHANGELOG.md" || fail "缺少 CHANGELOG.md"
-for f in rules/architecture.md rules/api.md rules/caching-concurrency.md rules/reliability.md rules/testing.md rules/observability.md docs/engineering-patterns.md; do
+for f in rules/architecture.md rules/api.md rules/caching-concurrency.md rules/reliability.md rules/testing.md rules/observability.md rules/database/sql-general.md docs/engineering-patterns.md; do
   [ -f "$f" ] && ok "$f" || fail "缺少 $f"
 done
 

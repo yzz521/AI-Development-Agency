@@ -177,13 +177,25 @@ detect_stack() {
   fi
 
   if [ -n "$(first_file -name '*.sql' -o -name '*Mapper.xml' -o -name '*mapper.xml')" ]; then
-    out="$(add_csv "$out" sqlserver)"
+    out="$(add_csv "$out" sql)"
   fi
 
   if [ -f "$dir/AGENTS.md" ]; then
     local agents_md
     agents_md="$(awk '/agency-router:begin/{s=1;next} /agency-router:end/{s=0;next} !s{print}' "$dir/AGENTS.md")"
-    echo "$agents_md" | grep -qiE 'SQL Server|sqlserver|T-SQL' && out="$(add_csv "$out" sqlserver)"
+    if echo "$agents_md" | grep -qiE 'SQL Server|sqlserver|T-SQL|mssql'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" sqlserver)"
+    elif echo "$agents_md" | grep -qiE 'MySQL|MariaDB'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" mysql)"
+    elif echo "$agents_md" | grep -qiE 'PostgreSQL|Postgres'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" postgresql)"
+    elif echo "$agents_md" | grep -qiE 'SQLite'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" sqlite)"
+    fi
     echo "$agents_md" | grep -qiE '医保|DRG|DIP|医疗|病案' && out="$(add_csv "$out" healthcare)"
     echo "$agents_md" | grep -qiE 'RAG|OCR|LLM|embedding|向量' && out="$(add_csv "$out" ai)"
     echo "$agents_md" | grep -qiE 'Java|Spring' && out="$(add_csv "$out" java)"
@@ -222,6 +234,9 @@ EOF
         matched_ids="$(add_csv "$matched_ids" "$id")"
         ;;
       file)
+        if [ "$st" != "any" ] && [ -n "$stack" ] && ! csv_has "$stack" "$st"; then
+          continue
+        fi
         local rest="$files," f hit=0
         [ -z "$files" ] && continue
         while [ -n "$rest" ]; do
@@ -261,7 +276,9 @@ EOF
         vue) pid=vue;;
         react) pid=react;;
         python) pid=python;;
-        sqlserver) pid=sql;;
+        sqlserver) pid=sqlserver;;
+        sql) pid=sql;;
+        mysql|postgresql|sqlite) pid=sql;;
         *) pid="";;
       esac
       [ -n "$pid" ] && want_ids="$(add_csv "$want_ids" "$pid")"
