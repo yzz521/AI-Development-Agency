@@ -76,4 +76,40 @@ FILE="$FB_DIR/$TODAY.md"
 } >> "$FILE"
 
 echo "✓ 已记录反馈 → evolution/feedback/$TODAY.md"
-echo "  后续可用 agency review 汇总，或 agency propose 直接升级为提案。"
+sync_state="unknown"
+repo_root="$(git -C "$AGENCY_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -n "$repo_root" ]; then
+  rel_file="${FILE#"$repo_root"/}"
+  if [ "$rel_file" = "$FILE" ]; then
+    sync_state="outside-git-worktree"
+  elif ! git -C "$repo_root" ls-files --error-unmatch "$rel_file" >/dev/null 2>&1; then
+    sync_state="local-untracked"
+  elif ! git -C "$repo_root" diff --quiet HEAD -- "$rel_file" 2>/dev/null ||
+       ! git -C "$repo_root" diff --cached --quiet -- "$rel_file" 2>/dev/null; then
+    sync_state="local-uncommitted"
+  else
+    upstream="$(git -C "$repo_root" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+    if [ -z "$upstream" ]; then
+      sync_state="committed-no-upstream"
+    else
+      local_blob="$(git -C "$repo_root" hash-object "$FILE" 2>/dev/null || true)"
+      remote_blob="$(git -C "$repo_root" rev-parse "$upstream:$rel_file" 2>/dev/null || true)"
+      if [ -n "$local_blob" ] && [ "$local_blob" = "$remote_blob" ]; then
+        sync_state="synced"
+      else
+        sync_state="needs-push"
+      fi
+    fi
+  fi
+fi
+echo "  remote-sync: $sync_state"
+case "$sync_state" in
+  local-untracked) echo "  反馈文件尚未纳入 Git；GitHub Actions 不会看到它。";;
+  local-uncommitted) echo "  反馈文件尚未提交；GitHub Actions 不会看到这次更新。";;
+  committed-no-upstream) echo "  已提交，但当前分支没有 upstream；请检查远程分支后再推送。";;
+  needs-push) echo "  已提交但远程内容不同；检查脱敏后再 push，勿自动上传原始对话或敏感数据。";;
+  synced) echo "  远程分支中的反馈文件与本地一致。";;
+  *) echo "  无法确认远程同步状态；请手动检查 Git 状态和远程分支。";;
+esac
+echo "  不会自动 commit / push；远程发布前请检查反馈内容是否脱敏。"
+

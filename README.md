@@ -1,13 +1,13 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.9.1**
+> 当前版本：**v2.11.0**
 
 AI Development Agency 不自建模型运行时或独立编排服务，而是把研发岗位、技术规则、工作流程和项目背景整理成结构化规范，供 **Cursor、Codex、Reasonix、DeepSeek Harness** 等 AI Coding 工具共同使用。Cursor 项目可额外安装原生 Subagents 配置，由 Cursor Runtime 执行并行任务；其他工具继续按各自能力运行。
 
 ## 1. 核心理念
 
-把软件研发拆成六个核心维度：
+把软件研发拆成九个核心维度：
 
 | 层次      | 解决的问题     | 目录                  |
 | --------- | -------------- | --------------------- |
@@ -15,7 +15,10 @@ AI Development Agency 不自建模型运行时或独立编排服务，而是把�
 | Rule      | 怎么做         | `rules/`              |
 | Workflow  | 按什么顺序做   | `workflows/`          |
 | Context   | 在什么背景下做 | `context/`            |
-| Evolution | 怎么进化       | `evolution/` + `rules/evolution.md` |
+| Policy    | Agent 能做什么、哪些能力被运行时限制 | `policies/` + `.cursor/agents/` |
+| Evaluation | 路由与权限配置是否符合预期 | `evaluations/` + `scripts/evaluate.sh` |
+| Evidence  | 任务结果、验证、Review 与人工介入数据 | 项目 `.ai/evidence/` |
+| Evolution | 规范如何基于反馈演进 | `evolution/` + `rules/evolution.md` |
 | Skill     | 轻量场景即调即走 | `skills/`            |
 
 
@@ -51,9 +54,19 @@ AI Development Agency 不自建模型运行时或独立编排服务，而是把�
 
 `rules/ui-ux-design.md` 将交互精度、响应速度、状态连续性、信息架构、视觉工艺、人体工学、无障碍、AI 交互和容错伦理整理为可路由的专项标准。页面设计、交互优化和体验评审任务会自动命中；不会要求每个页面机械实现全部设计模式。`skills/ui-ux-review/` 提供基于真实页面和可复现证据的审查流程。
 
-## Cursor 原生多 Agent（v2.9.1）
+## Cursor 原生多 Agent（v2.9.0）
 
 Cursor 项目接入 Agency 后，可通过项目根目录 `.cursor/agents/` 自动发现后端实现、前端实现、QA 和只读代码审查 Agent。主 Agent 根据任务复杂度决定是否委派，默认最多并行 3 个子 Agent；任务简单时不并行。**默认共享当前项目工作区，按文件所有权隔离写入范围；Worktree 仅作需用户确认的例外，不会因并行自动创建。**新项目或已接入项目执行 `agency init <项目目录>` 即可安装/更新 Agency 管理的子 Agent。用户自建同名 Agent 不会被覆盖。DSH 仍是独立备用工具，不会因这项配置自动成为 Cursor 子 Agent。详见 [Cursor 多 Agent 协作规范](docs/cursor-multi-agent.md)。
+
+## Agent 权限、Evaluation 与任务证据（v2.11.0）
+
+- Cursor 项目级自定义子 Agent 中，`code-reviewer` / `qa-reviewer` 声明 `readonly: true`，由 Cursor Runtime 限制文件修改和状态变更类 Shell 操作；前后端实现 Agent 显式 `readonly: false`。策略清单见 `policies/agent-capabilities.tsv`，`agency validate` 会检查配置是否漂移。
+- 默认共享当前项目工作区，由主 Agent 分配不重叠的文件所有权；只读任务可并行，写入范围重叠或接口契约未定时串行。提示词里的文件范围只是协作约定，不等于操作系统权限隔离。Worktree 只用于确有隔离需要的例外场景，创建前必须向用户说明并获得确认。Cursor 的运行模式、Read Access 和沙箱设置仍需由使用者在本机配置。
+- `agency evaluate --strict` 运行确定性路由用例；`agency validate` 另外检查 Agent 权限声明，并把两者和 Evidence 自测纳入 CI。它们评估的是 Agency 控制面配置，不是 LLM 生成代码质量的完整基准。
+- `agency evidence record ...` 将真实任务结果与验证指标追加保存到项目 `.ai/evidence/tasks/`；`agency evidence report` 汇总成功率、验证通过率、Review 覆盖率、多 Agent 使用率、人工介入、耗时和已知成本。当前数据是显式人工自报，不是 Cursor / DSH Token 或账单遥测。
+- 不记录原始 Prompt、完整模型输出、密钥或患者 / 客户敏感信息。耗时和成本未知时保持未知，不得填 0 冒充实际测量。
+
+详见 [Cursor 多 Agent 权限说明](docs/cursor-multi-agent.md) 与 [Evaluation / Evidence 指南](docs/evaluation-and-evidence.md)。
 
 ## 工程能力规则（v2.8.0）
 
@@ -106,6 +119,8 @@ AI-Development-Agency/
 ├── evolution/                # 规则自进化（feedback / proposals / archive / metrics）
 ├── routes/                   # 任务/文件 → 规范 的单一路由表
 ├── checks/                   # 增量门禁规则表（catalog.tsv）
+├── policies/                 # Agent 能力与运行时权限声明
+├── evaluations/              # 确定性路由评估用例
 ├── skills/                   # 场景技能层（agency-route / agency-check / ui-ux-review / git-commit）
 ├── profiles/                 # 可选个人偏好配置（不作为团队强制规则）
 ├── scripts/                  # 工具链：agency CLI + 初始化 / 校验 / 进化脚本
@@ -241,6 +256,7 @@ Git 已安装但 `bash.exe` 不在默认路径时，设置当前用户环境变�
 
 ### 数据库
 
+- SQL Developer（通用 SQL）
 - SQL Server DBA
 - SQL Server Performance
 - SQL Reviewer

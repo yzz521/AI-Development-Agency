@@ -13,6 +13,7 @@
 #   5. 规则反馈 kind 是否合法
 #   6. 验证命令仅列出供人工重跑（audit 不代跑，防报告注入命令）
 #   7. Code Review 记录（L2/L3 必须有，且 result=PASS、Decision 非返工态）
+#   8. 执行 Evidence 文件存在性、任务 ID 与字段格式核验（旧任务缺失只告警）
 #
 # 局限（诚实声明）：audit 只能证明"汇报内部自洽、文件真实存在、有改动痕迹、回执格式对"，
 # 无法证明"AI 真的阅读了规则正文"——那需要看会话里 \`opened=\` 是否对应真实 Read，并人工抽查。
@@ -198,6 +199,28 @@ for f in "$TASK_DIR"/*.md; do
     fi
     [ -n "$cr_cmd" ] && ok "Review 命令（人工可重跑）: $cr_cmd" || warn "未填写 Review 命令"
   fi
+
+  # 8. 结构化执行 Evidence（L2/L3 缺失告警；已有记录必须可核验）
+  evidence_ref="$(section_lines "$f" "执行证据" '- 记录文件：' | sed 's/^- 记录文件：//' | xargs | tr -d '`')"
+  evidence_expected=".ai/evidence/tasks/$id.tsv"
+  evidence_file="$project/$evidence_expected"
+  if [ -f "$evidence_file" ]; then
+    if [ "$evidence_ref" = "$evidence_expected" ]; then
+      if "$SCRIPT_DIR/evidence.sh" check --task-id "$id" --project "$project" >/dev/null 2>&1; then
+        ok "结构化 Evidence: $evidence_expected（任务 ID / schema / 字段有效）"
+      else
+        fail "结构化 Evidence 内容无效: $evidence_expected"
+      fi
+    else
+      warn "Evidence 文件存在但任务单未准确引用：应填写 $evidence_expected"
+    fi
+  else
+    case "$level" in
+      L2|L3) warn "$level 任务缺少结构化 Evidence（agency evidence record）；旧任务兼容，不阻断 audit";;
+      *)     ok "L1 未要求结构化 Evidence";;
+    esac
+  fi
+
 done
 
 echo
