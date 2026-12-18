@@ -14,6 +14,62 @@ cp "$PROJECT/.ai/evidence/tasks/20261218-01.tsv" "$TMP/valid-record.tsv"
 sed 's/success/broken/' "$TMP/valid-record.tsv" > "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
 if "$EVIDENCE" check --task-id 20261218-01 --project "$PROJECT" >/dev/null 2>&1; then fail "invalid status must be rejected"; fi
 cp "$TMP/valid-record.tsv" "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
+
+# Exercise the complete task-sheet -> audit -> evidence-check loop.
+mkdir -p "$PROJECT/.ai/tasks" "$PROJECT/src"
+ln -s "$ROOT" "$PROJECT/.ai/agency"
+printf 'fixture\n' > "$PROJECT/src/Foo.java"
+cat > "$PROJECT/.ai/tasks/20261218-01.md" <<'TASK'
+# Evidence audit selftest
+
+- 任务 ID：20261218-01
+- 日期：2026-12-18
+- 项目：evidence selftest
+- 标题：Evidence audit integration
+- 任务级别：L2
+- 使用 Agent：selftest
+- 使用 Workflow：selftest
+- 涉及规则：rules/communication.md
+
+## 实际读取的文件
+
+- [ ] `src/Foo.java`
+
+## 实际修改的文件
+
+- [ ] `src/Foo.java`
+
+## 验证
+
+- 命令：bash scripts/evidence-selftest.sh
+- 结果：PASS
+
+## Code Review
+
+- 命令：agency check
+- 结果：result=PASS
+- Decision：APPROVE
+- 报告：
+
+## 执行证据
+
+- 记录文件：`.ai/evidence/tasks/20261218-01.tsv`
+
+## 规则反馈
+
+- kind：无
+TASK
+if ! bash "$ROOT/scripts/audit.sh" "$PROJECT" > "$TMP/audit-valid.log" 2>&1; then
+  cat "$TMP/audit-valid.log" >&2
+  fail "audit must accept a valid referenced evidence record"
+fi
+sed 's/success/broken/' "$TMP/valid-record.tsv" > "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
+if bash "$ROOT/scripts/audit.sh" "$PROJECT" > "$TMP/audit-invalid.log" 2>&1; then
+  cat "$TMP/audit-invalid.log" >&2
+  fail "audit must reject corrupted evidence"
+fi
+cp "$TMP/valid-record.tsv" "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
+
 if "$EVIDENCE" record --task-id 20261218-01 --status success "$PROJECT" >/dev/null 2>&1; then fail "duplicate task id must be rejected"; fi
 if "$EVIDENCE" record --task-id ../escape --status success "$PROJECT" >/dev/null 2>&1; then fail "path traversal id must be rejected"; fi
 if "$EVIDENCE" record --task-id invalid-risk --status success --risk L4 "$PROJECT" >/dev/null 2>&1; then fail "invalid risk must be rejected"; fi
