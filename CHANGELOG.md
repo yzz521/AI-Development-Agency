@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**Cursor 原生多 Agent 自动协作适配**
+
+- 新增项目级 Cursor 子 Agent：后端实现、前端实现、QA、只读代码审查。
+- `agency init` 自动将 Agency 管理的子 Agent 安装到项目根目录 `.cursor/agents/`；仅更新带 Agency 管理标记的文件，不覆盖用户自定义 Agent。
+- 总控规则增加任务复杂度阈值、并行/串行判定、文件所有权、最大并发数、失败退化和主 Agent 验收要求。
+- 新增 Cursor 多 Agent 使用与排错文档；明确 DSH 不会自动变成 Cursor 子 Agent，且多 Agent 不会增加订阅额度。
+- 不引入 Orca 或独立编排运行时。
+
+
 ## v2.8.0（2026-12-17）
 
 **工程架构、接口治理与生产质量规范增强（MINOR）**
