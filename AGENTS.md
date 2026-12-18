@@ -32,20 +32,39 @@
 
 ## 2. 重要边界
 
-本仓库本身不是 Multi-Agent Runtime。
+本仓库不是独立的 Multi-Agent Runtime，不自建模型调度服务；**实际并行执行由当前 Coding 工具的原生 Agent Runtime 提供**。
 
-`AGENTS.md` 可以指导 AI：
-- 识别任务
-- 选择 Agent
-- 选择 Workflow
-- 加载 Rules / Context
+`AGENTS.md` 负责识别任务、选择角色 / Workflow、加载 Rules / Context，并在工具支持时指导主 Agent 委派独立子任务。读取角色 Markdown 本身不等于启动独立 Agent。
 
-但是，“读取另一个 MD”不等于运行时一定启动了一个独立 Agent。
+- Cursor：通过项目根目录 `.cursor/agents/*.md` 提供自定义子 Agent，由 Cursor 原生 Subagents / Agents Window 执行。
+- 不支持子 Agent 的工具：继续按现有单 Agent + Workflow 执行，不伪造并行状态。
+- Agency 不绑定 Orca、外部编排器或某个模型供应商；不因启用多 Agent 而改变既有规范路由和门禁。
 
-因此当前版本优先保证：
-> 每一个 Agent 单独加载也能完成自己的工作。
+目标是：**工具支持时自动并行，工具不支持时安全退化为串行。**
 
-真正的多 Agent 调度能力，未来再根据 Claude Code、Codex 或自研编排器的实际能力接入。
+## 2.1 自动多 Agent 调度策略
+
+收到任务后，由主 Agent 自动判断是否值得委派；用户无需每次声明“使用多 Agent”。
+
+| 等级 | 判断条件 | 默认策略 |
+| --- | --- | --- |
+| L1 | 单文件、小 Bug、简单配置或明确的一步操作 | 主 Agent 独立完成 |
+| L2 | 跨前后端、跨模块、涉及多类专业知识，且存在可独立交付的子任务 | 主 Agent + 1–3 个相关子 Agent |
+| L3 | 核心架构、权限、安全、数据库迁移、医疗/医保关键规则 | 主 Agent 统筹；按需并行架构、实现、QA、安全/代码审查，关键决策由主 Agent 与用户把关 |
+
+调度硬约束：
+
+1. 先完成需求澄清、任务拆分、接口/数据契约和文件所有权分配，再启动并行任务。
+2. 优先并行只读工作（代码库调研、方案评审、测试设计、代码审查）；写入型 Agent 必须有明确且不重叠的文件范围。
+3. 多个 Agent 需要修改同一文件、共享接口尚未确定、任务存在先后依赖时，必须串行执行。
+4. Cursor 环境优先使用已安装的原生子 Agent；Agents Window 中可按需使用 `/multitask`。需要隔离的独立实现使用 Cursor Worktree，不假设普通子 Agent 天然拥有独立 Git 工作区。
+5. 默认最多同时启动 3 个子 Agent；只有任务确实可拆且额度/时延收益明确时才增加。禁止为展示团队规模而并行。
+6. 子 Agent 只交付分配范围内的结果，不得自行提交、推送、合并或扩大文件范围。
+7. 主 Agent 必须检查子 Agent 的实际 diff、测试证据和相互依赖；不能把子 Agent 的“完成”直接视为验收通过。
+8. 子 Agent 不可用、调用失败或当前模型不支持委派时，明确退化为串行执行，不得声称已并行。
+9. 子 Agent 遵循同一项目 `AGENTS.md`、Agency 规则和项目记忆；不得把患者、客户敏感数据或凭据复制到不必要的上下文。
+
+Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agents/`。详见 `docs/cursor-multi-agent.md`。
 
 ## 3. 标准执行方式
 
