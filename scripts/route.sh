@@ -15,6 +15,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 AGENCY_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+. "$SCRIPT_DIR/managed-resource.sh"
 TABLE="$AGENCY_ROOT/routes/table.tsv"
 ROUTER_BEGIN="<!-- agency-router:begin -->"
 ROUTER_END="<!-- agency-router:end -->"
@@ -634,9 +635,7 @@ cmd_install() {
   for sk in "$AGENCY_ROOT"/skills/*/; do
     [ -d "$sk" ] || continue
     name="${sk%/}"; name="${name##*/}"
-    rm -rf "$dir/.agents/skills/$name"
-    cp -R "$sk" "$dir/.agents/skills/$name"
-    echo "✓ 写入 $dir/.agents/skills/$name/"
+    agency_sync_managed_dir "$sk" "$dir/.agents/skills/$name" "Skill $name"
   done
 
   # 初始化本地项目记忆；只创建缺失文件，不覆盖已经积累的记录。

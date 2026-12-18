@@ -220,6 +220,13 @@ else
   cat /tmp/agency-route-selftest.log >&2 || true
 fi
 
+if bash scripts/managed-resource-selftest.sh >/tmp/agency-managed-resource-selftest.log 2>&1; then
+  ok "managed-resource-selftest"
+else
+  fail "managed-resource-selftest 失败（见 /tmp/agency-managed-resource-selftest.log）"
+  cat /tmp/agency-managed-resource-selftest.log >&2 || true
+fi
+
 # 12. 增量门禁 catalog + 技能 + 契约
 echo "── 增量门禁 ──"
 [ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
