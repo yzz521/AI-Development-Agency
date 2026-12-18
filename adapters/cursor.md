@@ -66,3 +66,26 @@ trusted workspace 中生效，路径相对项目根（`.cursor/hooks/xxx.sh`，�
 `agency route` 只是同一张 `routes/table.tsv` 的检查器。智能体读 `AGENTS.md` / mdc / 技能即可工作。
 
 强制层与工具无关：`agency check --install` 写入 hook + CI，只卡增量。见 `contracts/check-contract.md`。
+
+
+## Cursor 原生多 Agent（自动按任务启用）
+
+Agency 通过项目根目录 `.cursor/agents/*.md` 提供轻量角色定义。Cursor 会根据每个 Agent 的 `description` 判断是否委派；主 Agent 仍负责任务拆解、依赖协调、整合和最终验收。
+
+`agency init <项目目录>` 会把中央 Agency 管理的子 Agent 安装到项目的 `.cursor/agents/`。已有同名且带 `agency-managed: cursor-agent` 标记的文件会更新；用户自建同名文件不会覆盖。
+
+默认角色：
+- `backend-implementer`：独立后端实现
+- `frontend-implementer`：独立前端实现
+- `qa-reviewer`：测试设计与验证
+- `code-reviewer`：只读代码审查
+
+调度策略、并行阈值、文件隔离和验收边界见 [../docs/cursor-multi-agent.md](../docs/cursor-multi-agent.md)。
+
+### 重要边界
+
+- 简单任务由主 Agent 独立完成，不为了并行而并行。
+- 多个写入 Agent 只有在文件范围互不重叠、接口契约已明确时才并行；否则分阶段串行。
+- 子 Agent 默认继承父 Agent 模型与当前 Cursor 账号额度；并行会增加总请求/额度消耗，不会创造新额度。
+- DSH 不会因为安装这些文件就自动成为 Cursor 子 Agent；它仍是独立备用工具，除非另行配置并验证外部调用桥接。
+- Cursor Agents Window 的 `/multitask` 是显式并行入口；普通会话中的自动委派依赖 Cursor 当前版本提供的 subagent/Task 能力。若运行环境不支持，主 Agent 必须退化为串行，不得声称已并行。
