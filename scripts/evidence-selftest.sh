@@ -9,6 +9,11 @@ mkdir -p "$PROJECT"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 "$EVIDENCE" record --task-id 20261218-01 --title "evidence selftest" --status success --risk L2 --agents 2 --parallel-agents 1 --interventions 1 --duration-seconds 90 --cost-usd 0.125 --checks-total 4 --checks-passed 4 --review pass "$PROJECT" >/dev/null
 [ -f "$PROJECT/.ai/evidence/tasks/20261218-01.tsv" ] || fail "record file missing"
+"$EVIDENCE" check --task-id 20261218-01 --project "$PROJECT" >/dev/null || fail "valid record check failed"
+cp "$PROJECT/.ai/evidence/tasks/20261218-01.tsv" "$TMP/valid-record.tsv"
+sed 's/success/broken/' "$TMP/valid-record.tsv" > "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
+if "$EVIDENCE" check --task-id 20261218-01 --project "$PROJECT" >/dev/null 2>&1; then fail "invalid status must be rejected"; fi
+cp "$TMP/valid-record.tsv" "$PROJECT/.ai/evidence/tasks/20261218-01.tsv"
 if "$EVIDENCE" record --task-id 20261218-01 --status success "$PROJECT" >/dev/null 2>&1; then fail "duplicate task id must be rejected"; fi
 if "$EVIDENCE" record --task-id ../escape --status success "$PROJECT" >/dev/null 2>&1; then fail "path traversal id must be rejected"; fi
 if "$EVIDENCE" record --task-id invalid-risk --status success --risk L4 "$PROJECT" >/dev/null 2>&1; then fail "invalid risk must be rejected"; fi

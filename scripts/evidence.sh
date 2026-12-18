@@ -74,7 +74,12 @@ if [ "$mode" = "report" ]; then
   trap 'rm -f "$tmp"' EXIT
   for file in "$evidence_dir"/*.tsv; do
     [ -f "$file" ] || continue
-    sed -n '2p' "$file" >> "$tmp"
+    file_id="$(basename "$file" .tsv)"
+    if "$SCRIPT_DIR/evidence.sh" check --task-id "$file_id" --project "$project" >/dev/null 2>&1; then
+      sed -n '2p' "$file" >> "$tmp"
+    else
+      printf 'malformed\n' >> "$tmp"
+    fi
   done
   awk -F '\t' '
     NF < 15 { malformed++; next }

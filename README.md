@@ -62,7 +62,7 @@ Cursor 项目接入 Agency 后，可通过项目根目录 `.cursor/agents/` 自�
 
 - Cursor 项目级自定义子 Agent 中，`code-reviewer` / `qa-reviewer` 声明 `readonly: true`，由 Cursor Runtime 限制文件修改和状态变更类 Shell 操作；前后端实现 Agent 显式 `readonly: false`。策略清单见 `policies/agent-capabilities.tsv`，`agency validate` 会检查配置是否漂移。
 - 并行写入型 Agent 必须使用独立 Cursor Worktree；提示词里的文件范围只是协作约定，不等于操作系统权限隔离。Cursor 的运行模式、Read Access 和沙箱设置仍需由使用者在本机配置。
-- `agency evaluate --strict` 运行确定性路由用例与权限声明检查。它评估的是 Agency 控制面配置，不是 LLM 生成代码质量的完整基准。
+- `agency evaluate --strict` 运行确定性路由用例；`agency validate` 另外检查 Agent 权限声明，并把两者和 Evidence 自测纳入 CI。它们评估的是 Agency 控制面配置，不是 LLM 生成代码质量的完整基准。
 - `agency evidence record ...` 将真实任务结果与验证指标追加保存到项目 `.ai/evidence/tasks/`；`agency evidence report` 汇总成功率、验证通过率、Review 覆盖率、多 Agent 使用率、人工介入、耗时和已知成本。当前数据是显式人工自报，不是 Cursor / DSH Token 或账单遥测。
 - 不记录原始 Prompt、完整模型输出、密钥或患者 / 客户敏感信息。耗时和成本未知时保持未知，不得填 0 冒充实际测量。
 

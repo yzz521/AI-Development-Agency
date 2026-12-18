@@ -73,7 +73,7 @@ Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agent
 - 并行写入必须分配独立 Cursor Worktree。文件范围是任务契约，不是 OS 级权限边界；主 Agent 必须审核真实 diff 并整合。
 - Cursor 本机还应设置 Read Access = Workspace，并使用带 Sandbox 的 Allowlist Run Mode；不要启用 Run Everything，不要批准解除沙箱的命令。Read Access 与沙箱限制存在适用边界，不能把 Prompt 当安全边界。对敏感路径仍应配置 `.cursorignore`。
 - DSH / Codex 等 Runtime 未配置并验证同等的 `readonly` 能力前，只能按流程约束执行只读角色；不得宣称获得强制隔离。
-- `agency evaluate --strict` 当前评估路由命中和权限配置，不执行 LLM 语义代码评分。`agency evidence record` 保存结构化任务自报指标，`agency evidence report` 汇总指标；当前未接入模型调用、Token、账单或自动执行遥测。
+- `agency evaluate --strict` 当前只评估路由命中；`agency validate` 另行核对 Agent 权限配置，并运行 Evaluation 与 Evidence 自测，不执行 LLM 语义代码评分。`agency evidence record` 保存结构化任务自报指标，`agency evidence report` 汇总指标；当前未接入模型调用、Token、账单或自动执行遥测。
 - 耗时和成本未知必须保留未知；不记录原始 Prompt、密钥、患者或客户敏感数据。
 
 ## 3. 标准执行方式

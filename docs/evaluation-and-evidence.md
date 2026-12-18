@@ -5,7 +5,7 @@
 本版引入三层可运行能力：
 
 1. **策略核对**：`policies/agent-capabilities.tsv` 声明 Cursor 子 Agent 权限，`agency validate` 检查它是否与 frontmatter 一致。
-2. **确定性 Evaluation**：`agency evaluate --strict` 对固定路由样例执行真实 CLI，验证预期命中 ID、风险等级与规则；同时要求权限声明检查通过。
+2. **确定性 Evaluation**：`agency evaluate --strict` 对固定路由样例执行真实 CLI，验证预期命中 ID、风险等级与规则。Agent 权限声明由 `agent-policy-check.sh` 单独检查，并由 `agency validate` 将策略检查、路由 Evaluation 和 Evidence 自测整合进 CI。
 3. **任务 Evidence**：`agency evidence record` 把完成状态、Agent 参与情况、人工介入、验证、Review 和已知耗时 / 成本记入项目本地证据文件；`agency evidence report` 输出聚合指标。
 
 这不是 LLM 生成质量基准。当前不调用模型、不重放历史 Prompt、不自动评价生成代码的正确性，也不读取 Cursor / DSH 的 Token 和账单。Evaluation 测的是 Agency 自己可确定的控制面行为；Evidence 是人工自报的项目执行指标。不要把它们解释为端到端模型质量分数。
@@ -23,7 +23,7 @@ agency evaluate --strict
 
 当前指标：
 - Route case pass / fail 与准确率；
-- Agent 权限声明与 Prompt 契约是否一致。
+- Agent 权限声明与 Prompt 契约是否一致（由 `agent-policy-check.sh` 检查，随 `agency validate` 运行）。
 
 尚未覆盖：
 - LLM 是否真的遵守 Prompt；
