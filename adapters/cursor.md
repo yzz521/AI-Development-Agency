@@ -57,7 +57,7 @@ trusted workspace 中生效，路径相对项目根（`.cursor/hooks/xxx.sh`，�
 
 ## 不要做的
 
-- 不要把 31 个 Agent Prompt 复制进 `.cursor/agents/`。
+- 不要把全部 31 个 Agency 角色 Prompt 原样复制进 `.cursor/agents/`；`agency init` 只安装 4 个精简、职责清晰的 Cursor 原生适配 Agent。
 - 不要把 `rules/` 全文 alwaysApply。
 - 语言细则：写代码时打开命中规则原文（`opened=`）；摘要只负责触发。强制层仍是 `agency check`。
 
