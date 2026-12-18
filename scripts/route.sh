@@ -6,6 +6,7 @@
 #   agency route [--task "..."] [--files a,b] [--dir 项目目录]
 #   agency route --install [项目目录] [--stack java,vue,...]
 #   agency route --refresh-docs
+#   agency route --check-generated
 #
 # 设计：
 #   用户不必记本命令。提示词自动路由靠 AGENTS.md / Cursor rule / 技能。
@@ -665,8 +666,67 @@ cmd_install() {
   echo "技术栈: ${stack:-未检测，已写入全量摘要}"
 }
 
+extract_marked_section() {
+  local file="$1" begin="$2" end="$3"
+  awk -v begin="$begin" -v end="$end" '
+    index($0, begin) { inside=1 }
+    inside { print }
+    inside && index($0, end) { exit }
+  ' "$file"
+}
+
+cmd_check_generated() {
+  local stacks="java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any"
+  local tmp expected actual file label failed=0
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  render_router_markdown "$stacks" > "$tmp/router.md"
+  render_pin_markdown > "$tmp/pin.md"
+  render_cursor_mdc "$stacks" > "$tmp/cursor.mdc"
+
+  for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md"; do
+    label="$(basename "$(dirname "$file")")"
+    expected="$tmp/$label-router.expected"
+    actual="$tmp/$label-router.actual"
+    cp "$tmp/router.md" "$expected"
+    extract_marked_section "$file" "$ROUTER_BEGIN" "$ROUTER_END" > "$actual"
+    if ! cmp -s "$expected" "$actual"; then
+      echo "✗ 生成路由段与文件不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$expected" "$actual" || true
+      failed=1
+    fi
+
+    expected="$tmp/$label-pin.expected"
+    actual="$tmp/$label-pin.actual"
+    cp "$tmp/pin.md" "$expected"
+    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$actual"
+    if ! cmp -s "$expected" "$actual"; then
+      echo "✗ 生成钉死段与文件不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$expected" "$actual" || true
+      failed=1
+    fi
+  done
+
+  if ! cmp -s "$tmp/router.md" "$AGENCY_ROOT/templates/project-router-section.md"; then
+    echo "✗ templates/project-router-section.md 与路由表不一致"
+    diff -u "$tmp/router.md" "$AGENCY_ROOT/templates/project-router-section.md" || true
+    failed=1
+  fi
+  if ! cmp -s "$tmp/cursor.mdc" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc"; then
+    echo "✗ templates/cursor-rules/agency-router.mdc 与生成结果不一致"
+    diff -u "$tmp/cursor.mdc" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc" || true
+    failed=1
+  fi
+
+  [ "$failed" -eq 0 ] || {
+    echo "请运行: agency route --refresh-docs"
+    return 1
+  }
+  echo "generated-docs check OK"
+}
+
 cmd_refresh_docs() {
-  local stacks="java,vue,react,python,sqlserver,ai,healthcare,any"
+  local stacks="java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any"
   local snippet pin; snippet="$(mktemp)"; pin="$(mktemp)"
   render_router_markdown "$stacks" > "$snippet"
   render_pin_markdown > "$pin"
@@ -714,6 +774,7 @@ while [ $# -gt 0 ]; do
       fi
       ;;
     --refresh-docs) MODE="refresh"; shift;;
+    --check-generated) MODE="check-generated"; shift;;
     *)
       echo "未知参数: $1" >&2
       usage >&2
@@ -734,5 +795,8 @@ case "$MODE" in
     ;;
   refresh)
     cmd_refresh_docs
+    ;;
+  check-generated)
+    cmd_check_generated
     ;;
 esac

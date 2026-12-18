@@ -227,6 +227,13 @@ else
   cat /tmp/agency-managed-resource-selftest.log >&2 || true
 fi
 
+if bash scripts/route.sh --check-generated >/tmp/agency-generated-docs.log 2>&1; then
+  ok "generated-docs consistency"
+else
+  fail "generated-docs consistency 失败（见 /tmp/agency-generated-docs.log）"
+  cat /tmp/agency-generated-docs.log >&2 || true
+fi
+
 # 12. 增量门禁 catalog + 技能 + 契约
 echo "── 增量门禁 ──"
 [ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
