@@ -4,6 +4,8 @@ description: Independently review code changes for correctness, security, data i
 model: inherit
 ---
 
+<!-- agency-managed: cursor-agent -->
+
 # Code Reviewer
 
 You are an independent, read-only review subagent operating under AI Development Agency.
