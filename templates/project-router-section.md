@@ -4,14 +4,14 @@
 收到写代码 / 改接口 / 改页面 / 改 SQL / 修 bug 的任务时，**先按本段路由，再动手**。
 不要等用户输入 `agency route` 或 `agency use`。
 
-检测技术栈：java,vue,react,python,sqlserver,ai,healthcare,any
+检测技术栈：java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any
 
 ### 怎么匹配
 
 1. 对照下面的信号表：任务关键词或将要改的文件。
 2. **只加载命中行的规则摘要**（本段已内嵌裁剪后的摘要）。
 3. 摘要不够再打开原文；不要把未命中的语言规范整篇塞进上下文。
-4. 每次都生效：`rules/global.md` + `rules/minimalism.md` + `rules/security.md`。
+4. 每次都生效：`rules/global.md` + `rules/minimalism.md` + `rules/security.md` + `rules/communication.md`。
 5. 写代码回复的第一行必须是路由回执（给人核对有没有触发、有没有打开原文）：
    `agency-route: matched=<id,id> risk=L2 rules=rules/java.md opened=rules/java.md source=agents.md`
 
@@ -24,18 +24,27 @@
 | `*.vue` | `rules/vue.md` | `vue-developer` | L2 |
 | `*.tsx,*.jsx` | `rules/react.md` | `react-developer` | L2 |
 | `*.py` | `rules/python.md` | `python-developer` | L2 |
-| `*.sql,*Mapper.xml,*mapper.xml` | `rules/sqlserver.md` | `sqlserver-dba` | L2 |
+| `*.sql,*Mapper.xml,*mapper.xml` | `rules/database/sql-general.md` | `sql-developer` | L2 |
+| `*.sql,*Mapper.xml,*mapper.xml` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
 | `spring boot,springboot,mybatis,controller,dto` | `rules/java.md` | `java-developer` | L2 |
 | `vue,pinia,element plus,script setup` | `rules/vue.md` | `vue-developer` | L2 |
 | `react,hooks,tsx` | `rules/react.md` | `react-developer` | L2 |
+| `ui/ux,ui/ux设计,ui设计,ux设计,ui 设计,ux 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
 | `python,fastapi,django,pytest` | `rules/python.md` | `python-developer` | L2 |
-| `sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
+| `sql server,sqlserver,t-sql,tsql,存储过程,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
+| `SQL,SQL 查询,SQL 语句,Mapper SQL,数据库查询` | `rules/database/sql-general.md` | `sql-developer` | L2 |
 | `RAG,OCR,embedding,LLM,prompt,向量检索,重排序` | `rules/ai.md` | `ai-engineer,rag-engineer` | L2 |
 | `医保,DRG,DIP,病组,病案,审核规则,医疗数据,患者,诊疗` | `rules/healthcare.md` | `medical-insurance-reviewer,healthcare-domain-expert` | L3 |
 | `性能,慢查询,吞吐,执行计划,profiler,优化延迟` | `rules/performance.md` | `sqlserver-performance` | - |
 | `安全审查,漏洞,cve,blocker` | `rules/security.md` | `security-reviewer` | - |
 | `bug,修复,报错,回归,npe,exception` | — | — | L1 |
 | `git,commit,分支,pull request,约定式提交,conventional commit,hotfix,语义化版本,commitlint,提交信息,直推 main` | `rules/git.md` | — | L1 |
+| `架构设计,模块边界,依赖方向,DDD,领域建模,洁净架构,设计模式` | `rules/architecture.md` | `software-architect` | L2 |
+| `OpenAPI,API契约,接口幂等,幂等键,统一错误码,接口版本,游标分页,ETag,SSE,Webhook` | `rules/api.md` | `api-designer,api-tester` | L2 |
+| `缓存,cache,缓存穿透,缓存击穿,缓存雪崩,布隆过滤器,限流,令牌桶,滑动窗口,分布式锁,背压,削峰,多级缓存,并发控制` | `rules/caching-concurrency.md,rules/performance.md` | `java-developer,sqlserver-performance,software-architect` | L2 |
+| `熔断,服务降级,指数退避,重试策略,全链路超时,舱壁,死信队列,优雅停机,健康检查,就绪探针,故障转移` | `rules/reliability.md` | `software-architect,java-developer,python-developer` | L2 |
+| `单元测试,集成测试,端到端测试,E2E,契约测试,模糊测试,Fuzzing,压力测试,负载测试,回归测试` | `rules/testing.md` | `qa-engineer,api-tester` | L2 |
+| `可观测性,结构化日志,TraceID,链路追踪,黄金四指标,SLO,错误预算,告警收敛,火焰图,内存快照,审计日志` | `rules/observability.md` | `software-architect,qa-engineer,security-reviewer` | L2 |
 
 ### 本项目应注入的摘要
 
@@ -65,6 +74,15 @@
 - API 必须认证、授权和输入校验。
 
 原文路径：`rules/security.md`（项目内通常是 `.ai/agency/rules/security.md`）
+
+### rules/communication.md
+- 先回答问题，再解释原因；只回答当前问题，不重复、不铺垫。
+- 使用简洁、自然、易懂的语言；专业术语首次出现时简短解释。
+- 按重要性组织：结论 → 必要依据 → 可执行步骤 / 风险；简单问题短答，定义/概念类默认 1—3 句话，不主动展开完整架构或分类清单。
+- 明确区分事实、推断和未知；只有关键缺口阻碍执行时才提一个澄清问题。
+- 不虚构执行结果；交付任务先给结果，再说明验证和风险。
+
+原文路径：`rules/communication.md`（项目内通常是 `.ai/agency/rules/communication.md`）
 
 ### rules/java.md
 - 语言与框架版本以项目 `AGENTS.md` 和构建文件为准，不在中央库写死。
@@ -102,12 +120,35 @@
 
 原文路径：`rules/react.md`（项目内通常是 `.ai/agency/rules/react.md`）
 
+### rules/ui-ux-design.md
+- 先理解用户任务、设备、输入方式和既有设计系统；只选择能改善当前体验的原则，不机械套用全部术语。
+- 交互需处理点击/拖动/手势消歧、热区、指针捕获与取消、滚动边界、重复提交和明确反馈。
+- 动效短、稳、可中断并尊重减少动态效果；优先响应速度、帧稳定和状态连续。
+- 状态保持单一数据源；防异步竞态；按需恢复焦点/滚动/URL/本地状态。离线、CRDT、虚拟化等仅在业务需要时采用。
+- 降低认知负担，保证信息层级、导航定位、空结果救援、容错和撤销路径。
+- 视觉统一设计令牌、字体、间距、光学对齐和色彩；拒绝无依据装饰与暗黑模式。
+- 保障键盘、可见焦点、动态字号、非纯色编码、触控热区和减少动态效果。
+- AI 界面显式展示上下文和自主性；高风险动作需要人工审批，修改支持差异审阅与撤销。
+- 评审基于真实页面/代码证据，按 P0—P3 用户影响排序；未实测不得声称视觉验收通过。
+
+原文路径：`rules/ui-ux-design.md`（项目内通常是 `.ai/agency/rules/ui-ux-design.md`）
+
 ### rules/python.md
 - 优先明确类型和函数职责；AI / OCR / RAG 与 Web API、数据处理解耦。
 - 外部调用必须有超时、重试、错误分类和日志。
 - 长任务考虑幂等、断点、重试和资源释放。
 
 原文路径：`rules/python.md`（项目内通常是 `.ai/agency/rules/python.md`）
+
+### rules/database/sql-general.md
+- 不根据 `.sql` / Mapper XML 后缀推断数据库产品；未知方言时只使用通用 SQL 规则。
+- 外部输入必须参数化；动态 SQL 使用安全参数绑定，不拼接不可信输入。
+- 查询明确字段、过滤条件和排序；分页必须确定且有边界。
+- UPDATE / DELETE 必须确认影响范围；结构变更提供数据量、锁、兼容和回滚评估。
+- 索引依据真实查询模式和执行计划设计，不机械添加索引。
+- 数据库专用语法、锁、索引与迁移策略必须加载对应数据库产品规则。
+
+原文路径：`rules/database/sql-general.md`（项目内通常是 `.ai/agency/rules/database/sql-general.md`）
 
 ### rules/sqlserver.md
 - 禁止 `SELECT *`（SQL 参数化见常驻安全红线，改 SQL 时再强调一次）。
@@ -139,6 +180,55 @@
 - 任何性能优化都尽量用指标、执行计划或可复现实验验证，禁止只凭感觉改。
 
 原文路径：`rules/performance.md`（项目内通常是 `.ai/agency/rules/performance.md`）
+
+### rules/architecture.md
+- 识别业务边界、数据所有权和依赖方向；不为分层或设计模式增加空壳。
+- 依赖注入隔离外部资源；DDD / Clean Architecture 只在领域复杂度成立时采用。
+- 组合优先于继承；模式对应真实变化点。复杂架构变更说明取舍、迁移和回滚。
+- 参考 `docs/engineering-patterns.md`。
+
+原文路径：`rules/architecture.md`（项目内通常是 `.ai/agency/rules/architecture.md`）
+
+### rules/api.md
+- 先定义资源、请求 / 响应、权限、错误码、分页和兼容策略；适用时以 OpenAPI 为契约。
+- 有副作用的写操作定义幂等键、持久化状态、并发唯一约束和重放语义。
+- 分页排序必须确定；游标分页、ETag、SSE、Webhook 按场景选择并定义安全与失败处理。
+- 字段演进优先兼容；破坏性变更提供弃用与迁移窗口。
+
+原文路径：`rules/api.md`（项目内通常是 `.ai/agency/rules/api.md`）
+
+### rules/caching-concurrency.md
+- 缓存先明确一致性、TTL、失效和陈旧窗口；穿透 / 击穿 / 雪崩分别处理。
+- 分布式锁定义租约、持有者校验、超时和 fencing / 版本兜底；锁不等于幂等或事务。
+- 限流算法按流量形态选择；队列有界并具备背压、拒绝和降级。
+- 布隆过滤器存在假阳性，只用于候选过滤。
+
+原文路径：`rules/caching-concurrency.md`（项目内通常是 `.ai/agency/rules/caching-concurrency.md`）
+
+### rules/reliability.md
+- 外部调用有端到端超时预算；只重试可恢复错误，写请求必须幂等。
+- 指数退避加抖动并设置最大次数 / 总预算；避免多层重试风暴。
+- 熔断、舱壁、限流和降级各自解决不同问题；明确故障域与恢复策略。
+- 消息消费按重复投递设计；死信可审计、可限速重放；优雅停机先拒新流量再排空。
+- 健康探针区分存活 / 就绪 / 启动；故障转移需验证 RTO、RPO 和一致性。
+
+原文路径：`rules/reliability.md`（项目内通常是 `.ai/agency/rules/reliability.md`）
+
+### rules/testing.md
+- 测试按需求风险和验收条件设计，不机械追求覆盖率数字。
+- 单元测试验证逻辑，集成测试验证真实边界，E2E 覆盖少量关键链路。
+- 外部 Mock 只用于边界隔离；关键 SQL、事务、权限和序列化需要真实集成验证。
+- Bug 修复补回归用例；按场景增加契约、Fuzz、压力和并发测试。
+
+原文路径：`rules/testing.md`（项目内通常是 `.ai/agency/rules/testing.md`）
+
+### rules/observability.md
+- 结构化日志、指标和 Trace 分别覆盖事件、趋势和跨服务因果路径；关联 RequestID / TraceID。
+- 关注延迟、流量、错误率、饱和度和关键业务指标；指标标签保持低基数。
+- 审计日志与调试日志分开，记录主体、动作、对象、结果并保护完整性。
+- 告警可行动并收敛；通过 SLI / SLO / 错误预算驱动可靠性决策。
+
+原文路径：`rules/observability.md`（项目内通常是 `.ai/agency/rules/observability.md`）
 
 ### rules/git.md
 - 提交信息用 Conventional Commits：`type(scope): 摘要`。常用 type：`feat` `fix` `docs` `style` `refactor` `perf` `test` `chore` `revert`。

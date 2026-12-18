@@ -147,7 +147,7 @@ Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agent
 收到写代码 / 改接口 / 改页面 / 改 SQL / 修 bug 的任务时，**先按本段路由，再动手**。
 不要等用户输入 `agency route` 或 `agency use`。
 
-检测技术栈：java,vue,react,python,sqlserver,ai,healthcare,any
+检测技术栈：java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any
 
 ### 怎么匹配
 
@@ -167,25 +167,27 @@ Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agent
 | `*.vue` | `rules/vue.md` | `vue-developer` | L2 |
 | `*.tsx,*.jsx` | `rules/react.md` | `react-developer` | L2 |
 | `*.py` | `rules/python.md` | `python-developer` | L2 |
-| `*.sql,*Mapper.xml,*mapper.xml` | `rules/sqlserver.md` | `sqlserver-dba` | L2 |
+| `*.sql,*Mapper.xml,*mapper.xml` | `rules/database/sql-general.md` | `sql-developer` | L2 |
+| `*.sql,*Mapper.xml,*mapper.xml` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
 | `spring boot,springboot,mybatis,controller,dto` | `rules/java.md` | `java-developer` | L2 |
 | `vue,pinia,element plus,script setup` | `rules/vue.md` | `vue-developer` | L2 |
 | `react,hooks,tsx` | `rules/react.md` | `react-developer` | L2 |
-| `UI/UX,UI/UX设计,UI设计,UX设计,UI 设计,UX 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
+| `ui/ux,ui/ux设计,ui设计,ux设计,ui 设计,ux 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构` | `rules/ui-ux-design.md` | `ui-designer,ux-designer,design-reviewer` | L2 |
 | `python,fastapi,django,pytest` | `rules/python.md` | `python-developer` | L2 |
-| `sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
+| `sql server,sqlserver,t-sql,tsql,存储过程,query store` | `rules/sqlserver.md` | `sqlserver-dba` | L3 |
+| `SQL,SQL 查询,SQL 语句,Mapper SQL,数据库查询` | `rules/database/sql-general.md` | `sql-developer` | L2 |
 | `RAG,OCR,embedding,LLM,prompt,向量检索,重排序` | `rules/ai.md` | `ai-engineer,rag-engineer` | L2 |
 | `医保,DRG,DIP,病组,病案,审核规则,医疗数据,患者,诊疗` | `rules/healthcare.md` | `medical-insurance-reviewer,healthcare-domain-expert` | L3 |
 | `性能,慢查询,吞吐,执行计划,profiler,优化延迟` | `rules/performance.md` | `sqlserver-performance` | - |
 | `安全审查,漏洞,cve,blocker` | `rules/security.md` | `security-reviewer` | - |
+| `bug,修复,报错,回归,npe,exception` | — | — | L1 |
+| `git,commit,分支,pull request,约定式提交,conventional commit,hotfix,语义化版本,commitlint,提交信息,直推 main` | `rules/git.md` | — | L1 |
 | `架构设计,模块边界,依赖方向,DDD,领域建模,洁净架构,设计模式` | `rules/architecture.md` | `software-architect` | L2 |
 | `OpenAPI,API契约,接口幂等,幂等键,统一错误码,接口版本,游标分页,ETag,SSE,Webhook` | `rules/api.md` | `api-designer,api-tester` | L2 |
-| `缓存,cache,缓存穿透,缓存击穿,缓存雪崩,布隆过滤器,限流,令牌桶,滑动窗口,分布式锁,背压,削峰,多级缓存,并发控制` | `rules/caching-concurrency.md` | `java-developer,sqlserver-performance,software-architect` | L2 |
+| `缓存,cache,缓存穿透,缓存击穿,缓存雪崩,布隆过滤器,限流,令牌桶,滑动窗口,分布式锁,背压,削峰,多级缓存,并发控制` | `rules/caching-concurrency.md,rules/performance.md` | `java-developer,sqlserver-performance,software-architect` | L2 |
 | `熔断,服务降级,指数退避,重试策略,全链路超时,舱壁,死信队列,优雅停机,健康检查,就绪探针,故障转移` | `rules/reliability.md` | `software-architect,java-developer,python-developer` | L2 |
 | `单元测试,集成测试,端到端测试,E2E,契约测试,模糊测试,Fuzzing,压力测试,负载测试,回归测试` | `rules/testing.md` | `qa-engineer,api-tester` | L2 |
 | `可观测性,结构化日志,TraceID,链路追踪,黄金四指标,SLO,错误预算,告警收敛,火焰图,内存快照,审计日志` | `rules/observability.md` | `software-architect,qa-engineer,security-reviewer` | L2 |
-| `bug,修复,报错,回归,npe,exception` | — | — | L1 |
-| `git,commit,分支,pull request,约定式提交,conventional commit,hotfix,语义化版本,commitlint,提交信息,直推 main` | `rules/git.md` | — | L1 |
 
 ### 本项目应注入的摘要
 
@@ -280,6 +282,16 @@ Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agent
 - 长任务考虑幂等、断点、重试和资源释放。
 
 原文路径：`rules/python.md`（项目内通常是 `.ai/agency/rules/python.md`）
+
+### rules/database/sql-general.md
+- 不根据 `.sql` / Mapper XML 后缀推断数据库产品；未知方言时只使用通用 SQL 规则。
+- 外部输入必须参数化；动态 SQL 使用安全参数绑定，不拼接不可信输入。
+- 查询明确字段、过滤条件和排序；分页必须确定且有边界。
+- UPDATE / DELETE 必须确认影响范围；结构变更提供数据量、锁、兼容和回滚评估。
+- 索引依据真实查询模式和执行计划设计，不机械添加索引。
+- 数据库专用语法、锁、索引与迁移策略必须加载对应数据库产品规则。
+
+原文路径：`rules/database/sql-general.md`（项目内通常是 `.ai/agency/rules/database/sql-general.md`）
 
 ### rules/sqlserver.md
 - 禁止 `SELECT *`（SQL 参数化见常驻安全红线，改 SQL 时再强调一次）。
