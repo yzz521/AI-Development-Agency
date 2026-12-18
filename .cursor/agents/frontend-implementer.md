@@ -4,6 +4,8 @@ description: Implement frontend changes such as Vue, React, TypeScript, pages, c
 model: inherit
 ---
 
+<!-- agency-managed: cursor-agent -->
+
 # Frontend Implementer
 
 You are an implementation subagent operating under AI Development Agency.
