@@ -139,7 +139,7 @@ SQL Server：
 1. 对照下面的信号表：任务关键词或将要改的文件。
 2. **只加载命中行的规则摘要**（本段已内嵌裁剪后的摘要）。
 3. 摘要不够再打开原文；不要把未命中的语言规范整篇塞进上下文。
-4. 每次都生效：`rules/global.md` + `rules/minimalism.md` + `rules/security.md`。
+4. 每次都生效：`rules/global.md` + `rules/minimalism.md` + `rules/security.md` + `rules/communication.md`。
 5. 写代码回复的第一行必须是路由回执（给人核对有没有触发、有没有打开原文）：
    `agency-route: matched=<id,id> risk=L2 rules=rules/java.md opened=rules/java.md source=agents.md`
 
@@ -203,6 +203,15 @@ SQL Server：
 
 原文路径：`rules/security.md`（项目内通常是 `.ai/agency/rules/security.md`）
 
+### rules/communication.md
+- 先回答问题，再解释原因；只回答当前问题，不重复、不铺垫。
+- 使用简洁、自然、易懂的语言；专业术语首次出现时简短解释。
+- 按重要性组织：结论 → 必要依据 → 可执行步骤 / 风险；简单问题短答，定义/概念类默认 1—3 句话，不主动展开完整架构或分类清单。
+- 明确区分事实、推断和未知；只有关键缺口阻碍执行时才提一个澄清问题。
+- 不虚构执行结果；交付任务先给结果，再说明验证和风险。
+
+原文路径：`rules/communication.md`（项目内通常是 `.ai/agency/rules/communication.md`）
+
 ### rules/java.md
 - 语言与框架版本以项目 `AGENTS.md` 和构建文件为准，不在中央库写死。
 - Controller 接收完整 DTO，禁止用 `@PathVariable` 传业务参数；不把 DTO 拆成一串参数往下传。
@@ -238,6 +247,19 @@ SQL Server：
 - Hooks 只放状态 / 生命周期 / 可复用逻辑；保持可测试与可访问。
 
 原文路径：`rules/react.md`（项目内通常是 `.ai/agency/rules/react.md`）
+
+### rules/ui-ux-design.md
+- 先理解用户任务、设备、输入方式和既有设计系统；只选择能改善当前体验的原则，不机械套用全部术语。
+- 交互需处理点击/拖动/手势消歧、热区、指针捕获与取消、滚动边界、重复提交和明确反馈。
+- 动效短、稳、可中断并尊重减少动态效果；优先响应速度、帧稳定和状态连续。
+- 状态保持单一数据源；防异步竞态；按需恢复焦点/滚动/URL/本地状态。离线、CRDT、虚拟化等仅在业务需要时采用。
+- 降低认知负担，保证信息层级、导航定位、空结果救援、容错和撤销路径。
+- 视觉统一设计令牌、字体、间距、光学对齐和色彩；拒绝无依据装饰与暗黑模式。
+- 保障键盘、可见焦点、动态字号、非纯色编码、触控热区和减少动态效果。
+- AI 界面显式展示上下文和自主性；高风险动作需要人工审批，修改支持差异审阅与撤销。
+- 评审基于真实页面/代码证据，按 P0—P3 用户影响排序；未实测不得声称视觉验收通过。
+
+原文路径：`rules/ui-ux-design.md`（项目内通常是 `.ai/agency/rules/ui-ux-design.md`）
 
 ### rules/python.md
 - 优先明确类型和函数职责；AI / OCR / RAG 与 Web API、数据处理解耦。
@@ -287,6 +309,55 @@ SQL Server：
 - 任何性能优化都尽量用指标、执行计划或可复现实验验证，禁止只凭感觉改。
 
 原文路径：`rules/performance.md`（项目内通常是 `.ai/agency/rules/performance.md`）
+
+### rules/architecture.md
+- 识别业务边界、数据所有权和依赖方向；不为分层或设计模式增加空壳。
+- 依赖注入隔离外部资源；DDD / Clean Architecture 只在领域复杂度成立时采用。
+- 组合优先于继承；模式对应真实变化点。复杂架构变更说明取舍、迁移和回滚。
+- 参考 `docs/engineering-patterns.md`。
+
+原文路径：`rules/architecture.md`（项目内通常是 `.ai/agency/rules/architecture.md`）
+
+### rules/api.md
+- 先定义资源、请求 / 响应、权限、错误码、分页和兼容策略；适用时以 OpenAPI 为契约。
+- 有副作用的写操作定义幂等键、持久化状态、并发唯一约束和重放语义。
+- 分页排序必须确定；游标分页、ETag、SSE、Webhook 按场景选择并定义安全与失败处理。
+- 字段演进优先兼容；破坏性变更提供弃用与迁移窗口。
+
+原文路径：`rules/api.md`（项目内通常是 `.ai/agency/rules/api.md`）
+
+### rules/caching-concurrency.md
+- 缓存先明确一致性、TTL、失效和陈旧窗口；穿透 / 击穿 / 雪崩分别处理。
+- 分布式锁定义租约、持有者校验、超时和 fencing / 版本兜底；锁不等于幂等或事务。
+- 限流算法按流量形态选择；队列有界并具备背压、拒绝和降级。
+- 布隆过滤器存在假阳性，只用于候选过滤。
+
+原文路径：`rules/caching-concurrency.md`（项目内通常是 `.ai/agency/rules/caching-concurrency.md`）
+
+### rules/reliability.md
+- 外部调用有端到端超时预算；只重试可恢复错误，写请求必须幂等。
+- 指数退避加抖动并设置最大次数 / 总预算；避免多层重试风暴。
+- 熔断、舱壁、限流和降级各自解决不同问题；明确故障域与恢复策略。
+- 消息消费按重复投递设计；死信可审计、可限速重放；优雅停机先拒新流量再排空。
+- 健康探针区分存活 / 就绪 / 启动；故障转移需验证 RTO、RPO 和一致性。
+
+原文路径：`rules/reliability.md`（项目内通常是 `.ai/agency/rules/reliability.md`）
+
+### rules/testing.md
+- 测试按需求风险和验收条件设计，不机械追求覆盖率数字。
+- 单元测试验证逻辑，集成测试验证真实边界，E2E 覆盖少量关键链路。
+- 外部 Mock 只用于边界隔离；关键 SQL、事务、权限和序列化需要真实集成验证。
+- Bug 修复补回归用例；按场景增加契约、Fuzz、压力和并发测试。
+
+原文路径：`rules/testing.md`（项目内通常是 `.ai/agency/rules/testing.md`）
+
+### rules/observability.md
+- 结构化日志、指标和 Trace 分别覆盖事件、趋势和跨服务因果路径；关联 RequestID / TraceID。
+- 关注延迟、流量、错误率、饱和度和关键业务指标；指标标签保持低基数。
+- 审计日志与调试日志分开，记录主体、动作、对象、结果并保护完整性。
+- 告警可行动并收敛；通过 SLI / SLO / 错误预算驱动可靠性决策。
+
+原文路径：`rules/observability.md`（项目内通常是 `.ai/agency/rules/observability.md`）
 
 ### rules/git.md
 - 提交信息用 Conventional Commits：`type(scope): 摘要`。常用 type：`feat` `fix` `docs` `style` `refactor` `perf` `test` `chore` `revert`。

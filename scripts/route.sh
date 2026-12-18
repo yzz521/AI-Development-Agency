@@ -688,7 +688,7 @@ extract_signal_table() {
 }
 
 cmd_check_generated() {
-  local file expected actual route_a route_b route_c pin_actual failed=0
+  local file failed=0
   AGENCY_GENERATED_TMP="$(mktemp -d)"
   trap 'rm -rf "${AGENCY_GENERATED_TMP:-}"' EXIT
 
@@ -700,11 +700,10 @@ cmd_check_generated() {
   extract_marked_section "$AGENCY_ROOT/templates/project-router-section.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-c.md"
 
   for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md"; do
-    pin_actual="$AGENCY_GENERATED_TMP/pin-$(basename "$(dirname "$file")").md"
-    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$pin_actual"
-    if ! cmp -s "$AGENCY_GENERATED_TMP/pin.md" "$pin_actual"; then
+    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$AGENCY_GENERATED_TMP/pin.actual"
+    if ! cmp -s "$AGENCY_GENERATED_TMP/pin.md" "$AGENCY_GENERATED_TMP/pin.actual"; then
       echo "✗ 钉死段与生成器不一致: ${file#$AGENCY_ROOT/}"
-      diff -u "$AGENCY_GENERATED_TMP/pin.md" "$pin_actual" || true
+      diff -u "$AGENCY_GENERATED_TMP/pin.md" "$AGENCY_GENERATED_TMP/pin.actual" || true
       failed=1
     fi
   done
