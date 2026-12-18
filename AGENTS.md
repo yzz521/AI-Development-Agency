@@ -1,4 +1,4 @@
-# AI Development Agency — 总控规则 v2.9.0
+# AI Development Agency — 总控规则 v2.10.0
 
 <!-- agency-pin:begin -->
 ## 写代码前（钉死，勿删）
@@ -113,6 +113,7 @@ Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agent
 - `multi-agent-architect`
 
 ### 数据库
+- `sql-developer`
 - `sqlserver-dba`
 - `sqlserver-performance`
 - `sql-reviewer`

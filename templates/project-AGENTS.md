@@ -76,6 +76,11 @@ Python / AI：
 .ai/agency/agents/ai/ai-engineer.md
 ```
 
+通用 SQL：
+```text
+.ai/agency/agents/database/sql-developer.md
+```
+
 SQL Server：
 ```text
 .ai/agency/agents/database/sqlserver-dba.md
