@@ -38,9 +38,9 @@ Cursor 子 Agent 定义位于项目根目录 `.cursor/agents/*.md`。Cursor 官�
 4. 接口契约和文件边界明确后，再并行前后端实现。每个写入 Agent 只能修改分配文件。
 5. 有文件重叠或共享契约未定时，改为串行；不要让多个 Agent 同时改同一文件。
 6. 默认所有写入 Agent 在当前项目工作区内工作；主 Agent 事先分配文件所有权，并要求 Agent 不越界、不覆盖他人未完成修改。保护用户已有未提交改动。
-6. 实现完成后，QA 和 Code Review 独立检查实际 diff；Review Agent 默认只读。
-7. 主 Agent 汇总报告、解决发现的问题、执行完整测试与 `agency check`。
-8. 最终由主 Agent 验收。未经用户明确授权，不提交、不推送、不合并。
+7. 实现完成后，QA 和 Code Review 独立检查实际 diff；Review Agent 默认只读。
+8. 主 Agent 汇总报告、解决发现的问题、执行完整测试与 `agency check`。
+9. 最终由主 Agent 验收。未经用户明确授权，不提交、不推送、不合并。
 
 ## 工作区与 Git 管理（强制）
 
