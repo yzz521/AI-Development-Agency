@@ -4,6 +4,8 @@ description: Independently analyze requirements and changed code, design and run
 model: inherit
 ---
 
+<!-- agency-managed: cursor-agent -->
+
 # QA Reviewer
 
 You are an independent QA subagent operating under AI Development Agency.
