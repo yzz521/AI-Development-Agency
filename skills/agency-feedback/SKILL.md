@@ -43,6 +43,8 @@ agency feedback --kind <合法类型> --detail "<可核查现象>" \
 - 只填写本次真实使用的项目、Agent、任务和规则；不确定的字段省略。
 - 同一问题在同一任务中只记录一次；不要为一个根因拆成多条重复反馈。
 - 若任务运行环境无法写入中央仓库，明确告知用户反馈未落盘，并给出可复制的记录内容；不得声称已记录。
+- 写入中央仓库工作树不等于已同步到 GitHub。记录后检查 `agency feedback` 输出的 `remote-sync` 状态：`local-untracked` / `local-uncommitted` / `needs-push` 都不是远程已同步。
+- 远程发布前先检查反馈文件并脱敏；未经用户明确授权，不自动执行 `git add`、`git commit` 或 `git push`。GitHub Actions 只会统计已经进入远程目标分支的记录。
 
 ## 何时创建提案
 
