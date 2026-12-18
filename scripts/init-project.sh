@@ -57,6 +57,31 @@ link_agency() {
   return 1
 }
 
+# Install Agency-managed Cursor subagents into the workspace root.
+# Cursor discovers project subagents only from <workspaceRoot>/.cursor/agents.
+# Preserve user-owned files; refresh only files carrying the Agency marker.
+install_cursor_agents() {
+  local source_dir="$AGENCY_ROOT/.cursor/agents"
+  local target_dir="$PROJECT_DIR/.cursor/agents"
+  local source_file target_file name
+  [ -d "$source_dir" ] || return 0
+  mkdir -p "$target_dir"
+  for source_file in "$source_dir"/*.md; do
+    [ -f "$source_file" ] || continue
+    name="$(basename "$source_file")"
+    target_file="$target_dir/$name"
+    if [ ! -e "$target_file" ]; then
+      cp "$source_file" "$target_file"
+      echo "✓ 安装 Cursor 子 Agent：.cursor/agents/$name"
+    elif grep -q 'agency-managed: cursor-agent' "$target_file"; then
+      cp "$source_file" "$target_file"
+      echo "✓ 更新 Agency 管理的 Cursor 子 Agent：.cursor/agents/$name"
+    else
+      echo "提示：保留已有自定义 Agent：.cursor/agents/$name（如需 Agency 版本，请手工合并）"
+    fi
+  done
+}
+
 AI_DIR="$PROJECT_DIR/.ai"; LINK_PATH="$AI_DIR/agency"; REL="$(relpath "$AI_DIR" "$AGENCY_ROOT")"
 mkdir -p "$AI_DIR"
 echo "==> 初始化项目：$PROJECT_DIR"
@@ -76,6 +101,8 @@ if [ -f "$PROJECT_DIR/AGENTS.md" ]; then
   echo "✓ 已存在 AGENTS.md，不覆盖正文（路由段由下一步刷新）"
 fi
 "$SCRIPT_DIR/route.sh" --install "$PROJECT_DIR"
+
+install_cursor_agents
 
 # 门禁会 git config core.hooksPath 并写入 CI，属于"改变提交行为"的强制项，
 # 因此不默认绑进 init——但给了 --with-gate 一键装全，避免"以为装完了其实没门禁"。
