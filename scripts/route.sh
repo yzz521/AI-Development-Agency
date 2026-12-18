@@ -217,6 +217,10 @@ detect_stack() {
 match_routes() {
   local task="$1" files="$2" stack="$3" out_file="$4"
   local task_lc; task_lc="$(tolower "$task")"
+  # Explicit vendor stacks also receive database-agnostic SQL rules.
+  if csv_has "$stack" sqlserver || csv_has "$stack" mysql || csv_has "$stack" postgresql || csv_has "$stack" sqlite; then
+    stack="$(add_csv "$stack" sql)"
+  fi
   local matched_ids="" file_matched="" line type id pattern agents rules wf risk st hint
   : > "$out_file"
 
@@ -675,54 +679,61 @@ extract_marked_section() {
   ' "$file"
 }
 
+extract_signal_table() {
+  awk '
+    /^### 信号表$/ { inside=1; next }
+    /^### 本项目应注入的摘要$/ { inside=0 }
+    inside { print }
+  ' "$1"
+}
+
 cmd_check_generated() {
-  local stacks="java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any"
-  local tmp expected actual file label failed=0
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
-  render_router_markdown "$stacks" > "$tmp/router.md"
-  render_pin_markdown > "$tmp/pin.md"
-  render_cursor_mdc "$stacks" > "$tmp/cursor.mdc"
+  local file expected actual route_a route_b route_c pin_actual failed=0
+  AGENCY_GENERATED_TMP="$(mktemp -d)"
+  trap 'rm -rf "${AGENCY_GENERATED_TMP:-}"' EXIT
+
+  md_table_from_tsv > "$AGENCY_GENERATED_TMP/table.md"
+  render_pin_markdown > "$AGENCY_GENERATED_TMP/pin.md"
+
+  extract_marked_section "$AGENCY_ROOT/AGENTS.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-a.md"
+  extract_marked_section "$AGENCY_ROOT/templates/project-AGENTS.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-b.md"
+  extract_marked_section "$AGENCY_ROOT/templates/project-router-section.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-c.md"
 
   for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md"; do
-    label="$(basename "$(dirname "$file")")"
-    expected="$tmp/$label-router.expected"
-    actual="$tmp/$label-router.actual"
-    cp "$tmp/router.md" "$expected"
-    extract_marked_section "$file" "$ROUTER_BEGIN" "$ROUTER_END" > "$actual"
-    if ! cmp -s "$expected" "$actual"; then
-      echo "✗ 生成路由段与文件不一致: ${file#$AGENCY_ROOT/}"
-      diff -u "$expected" "$actual" || true
-      failed=1
-    fi
-
-    expected="$tmp/$label-pin.expected"
-    actual="$tmp/$label-pin.actual"
-    cp "$tmp/pin.md" "$expected"
-    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$actual"
-    if ! cmp -s "$expected" "$actual"; then
-      echo "✗ 生成钉死段与文件不一致: ${file#$AGENCY_ROOT/}"
-      diff -u "$expected" "$actual" || true
+    pin_actual="$AGENCY_GENERATED_TMP/pin-$(basename "$(dirname "$file")").md"
+    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$pin_actual"
+    if ! cmp -s "$AGENCY_GENERATED_TMP/pin.md" "$pin_actual"; then
+      echo "✗ 钉死段与生成器不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$AGENCY_GENERATED_TMP/pin.md" "$pin_actual" || true
       failed=1
     fi
   done
 
-  if ! cmp -s "$tmp/router.md" "$AGENCY_ROOT/templates/project-router-section.md"; then
-    echo "✗ templates/project-router-section.md 与路由表不一致"
-    diff -u "$tmp/router.md" "$AGENCY_ROOT/templates/project-router-section.md" || true
+  if ! cmp -s "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-b.md"; then
+    echo "✗ AGENTS.md 与 templates/project-AGENTS.md 路由段不一致"
+    diff -u "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-b.md" || true
     failed=1
   fi
-  if ! cmp -s "$tmp/cursor.mdc" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc"; then
-    echo "✗ templates/cursor-rules/agency-router.mdc 与生成结果不一致"
-    diff -u "$tmp/cursor.mdc" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc" || true
+  if ! cmp -s "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-c.md"; then
+    echo "✗ templates/project-router-section.md 与中央路由段不一致"
+    diff -u "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-c.md" || true
     failed=1
   fi
+
+  for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md" "$AGENCY_ROOT/templates/project-router-section.md" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc"; do
+    extract_signal_table "$file" > "$AGENCY_GENERATED_TMP/table.actual"
+    if ! cmp -s "$AGENCY_GENERATED_TMP/table.md" "$AGENCY_GENERATED_TMP/table.actual"; then
+      echo "✗ 路由信号表与 routes/table.tsv 不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$AGENCY_GENERATED_TMP/table.md" "$AGENCY_GENERATED_TMP/table.actual" || true
+      failed=1
+    fi
+  done
 
   [ "$failed" -eq 0 ] || {
     echo "请运行: agency route --refresh-docs"
     return 1
   }
-  echo "generated-docs check OK"
+  echo "generated route table and template consistency OK"
 }
 
 cmd_refresh_docs() {
