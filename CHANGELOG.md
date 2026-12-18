@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v2.9.0（2026-12-18）
 
-**Cursor 原生多 Agent 自动协作适配**
+**Cursor 原生多 Agent 自动协作适配（MINOR）**
 
 - 新增项目级 Cursor 子 Agent：后端实现、前端实现、QA、只读代码审查。
 - `agency init` 自动将 Agency 管理的子 Agent 安装到项目根目录 `.cursor/agents/`；仅更新带 Agency 管理标记的文件，不覆盖用户自定义 Agent。
