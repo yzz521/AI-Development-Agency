@@ -4,6 +4,8 @@ description: Implement backend changes such as Java, Spring Boot, Python, API, s
 model: inherit
 ---
 
+<!-- agency-managed: cursor-agent -->
+
 # Backend Implementer
 
 You are an implementation subagent operating under AI Development Agency.
