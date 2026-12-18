@@ -48,6 +48,13 @@
 - Decision：
 - 报告：
 
+## 执行证据
+
+> 仅记录结构化证据文件路径；指标来源和局限见 `docs/evaluation-and-evidence.md`。
+
+- 记录文件：`.ai/evidence/tasks/<任务 ID>.tsv` / 未记录
+- 来源：人工自报 / 未采集
+
 ## 规则反馈
 
 > 有规则缺口/过时/违反才写；顺利的 L1/L2 写「无」。kind：rule_applied / rule_violated / rule_gap / rule_stale / workflow_ok / workflow_gap / context_gap

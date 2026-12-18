@@ -7,12 +7,52 @@
 ## 组件与职责
 
 - **主 Agent（Orchestrator）**：唯一任务负责人。负责理解需求、读取项目规范、风险分级、拆分任务、定义接口和文件所有权、协调依赖、整合 diff、执行最终验收。
-- **backend-implementer**：只实现分配范围内的后端任务。
-- **frontend-implementer**：只实现分配范围内的前端任务。
-- **qa-reviewer**：独立设计/执行测试，默认不修改生产代码。
-- **code-reviewer**：只读审查实际 diff，提供带文件和行号的证据。
+- **backend-implementer**：可写后端分配范围；多人并行写入时使用独立 Worktree。
+- **frontend-implementer**：可写前端分配范围；多人并行写入时使用独立 Worktree。
+- **qa-reviewer**：Cursor Runtime 只读子 Agent，独立分析验收条件、设计测试和执行非变更型检查。
+- **code-reviewer**：Cursor Runtime 只读子 Agent，基于实际 diff 进行代码与安全审查。
 
-Cursor 子 Agent 定义位于项目根目录 `.cursor/agents/*.md`。Cursor 官方说明：自定义子 Agent 由独立 Markdown 文件定义，可配置角色提示、工具和模型；具体能力以安装版本为准。
+Cursor 子 Agent 定义位于项目根目录 `.cursor/agents/*.md`。子 Agent 的名称、能力与 `readonly` 设置以 `policies/agent-capabilities.tsv` 为核对清单。
+
+## Runtime 权限策略
+
+### 项目级子 Agent 权限
+
+Cursor 项目自定义子 Agent 支持 `readonly` frontmatter：
+
+| Agent | 配置 | 用途 |
+| --- | --- | --- |
+| `backend-implementer` | `readonly: false` | 在明确分配的后端范围内实现 |
+| `frontend-implementer` | `readonly: false` | 在明确分配的前端范围内实现 |
+| `qa-reviewer` | `readonly: true` | 禁止文件编辑和状态变更型 Shell 操作 |
+| `code-reviewer` | `readonly: true` | 禁止文件编辑和状态变更型 Shell 操作 |
+
+`readonly: true` 是 Cursor Runtime 的权限限制，不是只靠 Prompt 说“不要修改”。该限制针对子 Agent 的本地写入能力；Cursor 没有可在 frontmatter 中声明的任意逐工具 allowlist。不要将只读声明解释为对外部 MCP/API 所有副作用的万能隔离。权限清单由 `bash scripts/agent-policy-check.sh` 自动核对，并纳入 `agency validate`。
+
+### Cursor 本机沙箱设置
+
+子 Agent 的 `readonly` 与整个工作区访问边界是两件事。使用者还需要在 Cursor 本机设置：
+
+1. 打开 **Cursor Settings → Agents → Execution and Approvals**（不同版本可能显示为 Approvals & Execution）。
+2. **Read Access** 设为 **Workspace**，减少 Agent 读取项目目录外文件的机会。
+3. **Run Mode** 选择带 Sandbox 的 Allowlist 模式；不要使用 **Run Everything**，不要批准要求解除沙箱后执行的命令。
+4. 不需要的命令不要加入 allowlist；敏感文件和目录仍应配置在项目 `.cursorignore` 中。
+5. 任何需要越过工作区或沙箱边界的操作，都应由用户单独判断，不可让 Agent 自行扩大权限。
+
+注意：Read Access = Workspace 只对适用的沙箱执行路径生效；关闭沙箱、使用 Run Everything 或批准越权执行会削弱该边界。仓库中的 Markdown 无法替使用者设置或锁定 GUI 权限，因此本策略由“项目级只读 Agent 配置 + 本机运行模式 + 人工审批纪律”共同构成，而不是宣称单一配置可以防止所有越权。
+
+### 并行写入的工作区隔离
+
+- `readonly: false` 的实现 Agent 仍然能写入其运行工作区。
+- Prompt 中的文件所有权列表只用于协作分工，不构成文件系统硬隔离。
+- 两个实现 Agent 并行写入时，必须分别运行在独立 Cursor Worktree；禁止共享同一个 checkout 同时写文件。
+- 不具备 Worktree 隔离条件时，改为先后串行执行。
+- 主 Agent 负责比较 Worktree diff、解决冲突、整合到主工作区并重新运行测试。
+- 所有子 Agent 均不得自行提交、推送或合并。
+
+### 其他 Runtime 的边界
+
+DSH、Codex 或其他工具不会自动继承 Cursor 的 `readonly` 配置。未为具体 Runtime 建立并测试独立权限适配器前，其他工具的“只读”仅属于工作流程约束，不能宣称有同等运行时强制隔离。
 
 ## 自动调度决策
 
@@ -25,7 +65,7 @@ Cursor 子 Agent 定义位于项目根目录 `.cursor/agents/*.md`。Cursor 官�
 并行是否值得，必须同时满足：
 1. 子任务有清晰、可独立验收的输出。
 2. 子任务之间的前置依赖已消除，或已有稳定契约。
-3. 文件修改范围可分离，或使用独立 Worktree。
+3. 写入任务可用不同 Worktree 隔离；只读研究/审查可共享同一工作区。
 4. 并行节省的时间大于上下文协调和额外额度成本。
 
 不满足时串行。默认同时最多 3 个子 Agent。
@@ -33,19 +73,19 @@ Cursor 子 Agent 定义位于项目根目录 `.cursor/agents/*.md`。Cursor 官�
 ## 标准执行流程
 
 1. 主 Agent 读取项目 `AGENTS.md`、Agency 路由、项目记忆和相关代码。
-2. 主 Agent 输出内部任务计划：目标、验收标准、依赖、风险、Agent 角色、文件所有权。
+2. 主 Agent 输出内部任务计划：目标、验收标准、依赖、风险、Agent 角色、文件所有权和 Worktree 分配。
 3. 先并行只读调研、架构评审、测试设计等不产生文件冲突的任务。
-4. 接口契约和文件边界明确后，再并行前后端实现。每个写入 Agent 只能修改分配文件。
-5. 有文件重叠或共享契约未定时，改为串行；不要让多个 Agent 同时改同一文件。
-6. 实现完成后，QA 和 Code Review 独立检查实际 diff；Review Agent 默认只读。
+4. 接口契约和文件边界明确后，再通过独立 Worktree 并行前后端实现。
+5. 有文件重叠或共享契约未定时，改为串行；不要让多个写入 Agent 同时操作同一 checkout。
+6. QA 和 Code Review 使用 `readonly: true`，独立检查实际 diff；需要新测试文件时向主 Agent 提交用例建议，由主 Agent 或指定实现 Agent 写入。
 7. 主 Agent 汇总报告、解决发现的问题、执行完整测试与 `agency check`。
 8. 最终由主 Agent 验收。未经用户明确授权，不提交、不推送、不合并。
 
 ## Cursor 功能使用边界
 
-- **Subagents**：适合在一个主会话中委派独立研究、实现或审查工作。自定义角色文件不会强制模型每次都调用；总控规则要求主 Agent 按上述阈值主动判断。
-- **Agents Window / `/multitask`**：Cursor 3.2 的 Agents Window 支持异步子 Agent 并行拆解任务。需要并行处理多个独立请求时使用；普通任务不要求用户每次输入该命令。
-- **Worktree**：用于需要独立 Git 工作区的并行写入任务。不要假设普通 Subagent 自动拥有独立 Worktree。
+- **Subagents**：自定义子 Agent 文件不会强制模型每次都调用；总控规则要求主 Agent 按复杂度阈值主动判断是否委派。
+- **Agents Window / `/multitask`**：适合同时处理多个独立请求；普通任务不要求用户每次手动输入命令。
+- **Worktree**：用于隔离并行写入。不要假设普通 Subagent 天然拥有独立 Git 工作区。
 - **Best-of-N**：同一问题需要比较多个实现方案时才使用，不作为常规多 Agent 开发方式。
 
 ## 额度与成本
@@ -72,9 +112,10 @@ Cursor 仅在当前版本支持自定义 Subagents 时加载这些配置。安�
 ## 验收清单
 
 - [ ] 项目根目录存在 4 个 Agency 管理的 `.cursor/agents/*.md` 文件。
-- [ ] 新会话中 Cursor 能识别子 Agent 名称与描述。
+- [ ] `code-reviewer` / `qa-reviewer` 在 Cursor Runtime 中显示为只读角色，不能编辑文件或执行状态变更型 Shell 操作。
+- [ ] 本机 Read Access = Workspace，运行在带 Sandbox 的 Allowlist 模式。
 - [ ] 一个简单 L1 任务不会无意义地启动子 Agent。
-- [ ] 一个前后端独立任务能合理拆分并行，且文件范围不重叠。
-- [ ] QA / Code Review 能基于实际 diff 给出证据，不修改业务代码。
+- [ ] 一个前后端独立任务使用独立 Worktree 后可合理并行，且文件范围不重叠。
+- [ ] QA / Code Review 基于实际 diff 给出证据，不修改文件。
 - [ ] 主 Agent 检查所有结果并运行项目测试与 Agency 门禁。
 - [ ] 子 Agent 不自行提交、推送或合并。

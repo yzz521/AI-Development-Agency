@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.11.0（2026-12-18）
+
+**Agent 权限策略、确定性 Evaluation 与结构化任务证据（MINOR）**
+
+- Cursor 只读 Review / QA 子 Agent 增加运行时 `readonly: true`；实现 Agent 显式 `readonly: false`，并明确并行写入必须使用独立 Worktree。
+- 新增 Agent 能力清单与策略校验，防止只读角色的 Runtime frontmatter 与说明发生漂移；补充 Cursor Read Access / Sandbox 的用户侧设置边界。
+- 新增确定性路由 Evaluation 用例，检查预期路由 ID、风险等级和规则命中；纳入 `agency validate`。
+- 新增 `agency evidence record` / `agency evidence report`，结构化保存任务结果、Agent 数、并行度、人工介入、验证、Review、耗时与已知成本。
+- 任务证据采用追加式不可覆盖记录；明确当前数据为人工自报，不声称平台遥测或 LLM 行为质量基准。
+- 更新 Cursor 多 Agent、任务单、Agency CLI、README 与总控规则。
 ## v2.10.0（2026-12-18）
 
 **安装安全、规范生成一致性、SQL 方言识别与反馈同步可见性（MINOR）**

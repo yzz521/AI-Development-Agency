@@ -1,4 +1,4 @@
-# AI Development Agency — 总控规则 v2.10.0
+# AI Development Agency — 总控规则 v2.11.0
 
 <!-- agency-pin:begin -->
 ## 写代码前（钉死，勿删）
@@ -65,6 +65,16 @@
 9. 子 Agent 遵循同一项目 `AGENTS.md`、Agency 规则和项目记忆；不得把患者、客户敏感数据或凭据复制到不必要的上下文。
 
 Cursor 子 Agent 配置由 `agency init` 安装至项目根目录 `.cursor/agents/`。详见 `docs/cursor-multi-agent.md`。
+
+## 2.2 Agent 权限、Evaluation 与证据边界
+
+- `policies/agent-capabilities.tsv` 是项目级 Cursor 子 Agent 能力声明的核对清单；`scripts/agent-policy-check.sh` 校验清单与 `.cursor/agents/*.md` front matter 一致。
+- Cursor 项目级审查 Agent 使用 `readonly: true`，由 Cursor Runtime 限制文件修改和状态变更类 Shell 操作；实现 Agent 使用 `readonly: false`。该能力不是通用的逐工具 allowlist，也不代表可以安全开放任意外部 MCP 副作用。
+- 并行写入必须分配独立 Cursor Worktree。文件范围是任务契约，不是 OS 级权限边界；主 Agent 必须审核真实 diff 并整合。
+- Cursor 本机还应设置 Read Access = Workspace，并使用带 Sandbox 的 Allowlist Run Mode；不要启用 Run Everything，不要批准解除沙箱的命令。Read Access 与沙箱限制存在适用边界，不能把 Prompt 当安全边界。对敏感路径仍应配置 `.cursorignore`。
+- DSH / Codex 等 Runtime 未配置并验证同等的 `readonly` 能力前，只能按流程约束执行只读角色；不得宣称获得强制隔离。
+- `agency evaluate --strict` 当前评估路由命中和权限配置，不执行 LLM 语义代码评分。`agency evidence record` 保存结构化任务自报指标，`agency evidence report` 汇总指标；当前未接入模型调用、Token、账单或自动执行遥测。
+- 耗时和成本未知必须保留未知；不记录原始 Prompt、密钥、患者或客户敏感数据。
 
 ## 3. 标准执行方式
 

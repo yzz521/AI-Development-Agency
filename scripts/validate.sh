@@ -37,7 +37,7 @@ ref_ok() {
 echo "== 校验规范库：$AGENCY_ROOT =="
 
 # 1. 结构完整性
-for d in agents rules workflows context contracts artifacts validation evolution templates scripts routes skills checks profiles; do
+for d in agents rules workflows context contracts artifacts validation evolution templates scripts routes skills checks profiles policies evaluations; do
   [ -d "$d" ] && ok "目录 $d/" || fail "缺少目录 $d/"
 done
 [ -f AGENTS.md ] && ok "AGENTS.md" || fail "缺少 AGENTS.md"
@@ -294,6 +294,29 @@ grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
   && ok "钉死段含 feedback 回执" \
   || fail "钉死段缺少 agency-feedback 回执"
 
+# 13. Agent Runtime 权限策略声明
+if bash scripts/agent-policy-check.sh >/tmp/agency-agent-policy-check.log 2>&1; then
+  ok "agent-policy-check"
+else
+  fail "agent-policy-check 失败（见 /tmp/agency-agent-policy-check.log）"
+  cat /tmp/agency-agent-policy-check.log >&2 || true
+fi
+
+# 14. 确定性路由 Evaluation（不是 LLM 语义质量评分）
+if bash scripts/evaluate.sh --strict >/tmp/agency-evaluation.log 2>&1; then
+  ok "evaluation suite"
+else
+  fail "evaluation suite 失败（见 /tmp/agency-evaluation.log）"
+  cat /tmp/agency-evaluation.log >&2 || true
+fi
+
+# 15. 执行证据存储、不可变性与汇总指标自测
+if bash scripts/evidence-selftest.sh >/tmp/agency-evidence-selftest.log 2>&1; then
+  ok "evidence-selftest"
+else
+  fail "evidence-selftest 失败（见 /tmp/agency-evidence-selftest.log）"
+  cat /tmp/agency-evidence-selftest.log >&2 || true
+fi
 echo
 echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
