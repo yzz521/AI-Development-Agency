@@ -1,11 +1,9 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.8.0**
+> 当前版本：**v2.9.0**
 
-AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 强行绑定在一起的框架。
-
-它是一套可以被 **Cursor、Codex、Reasonix、DeepSeek Harness** 等 AI Coding 工具共同使用的“AI 研发团队规范”：把研发岗位、技术规则、工作流程和项目背景整理成结构化 Markdown，让 AI 在真实项目中按照统一方法完成研发工作。
+AI Development Agency 不自建模型运行时或独立编排服务，而是把研发岗位、技术规则、工作流程和项目背景整理成结构化规范，供 **Cursor、Codex、Reasonix、DeepSeek Harness** 等 AI Coding 工具共同使用。Cursor 项目可额外安装原生 Subagents 配置，由 Cursor Runtime 执行并行任务；其他工具继续按各自能力运行。
 
 ## 1. 核心理念
 
@@ -53,6 +51,10 @@ AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 
 
 `rules/ui-ux-design.md` 将交互精度、响应速度、状态连续性、信息架构、视觉工艺、人体工学、无障碍、AI 交互和容错伦理整理为可路由的专项标准。页面设计、交互优化和体验评审任务会自动命中；不会要求每个页面机械实现全部设计模式。`skills/ui-ux-review/` 提供基于真实页面和可复现证据的审查流程。
 
+## Cursor 原生多 Agent（v2.9.0）
+
+Cursor 项目接入 Agency 后，可通过项目根目录 `.cursor/agents/` 自动发现后端实现、前端实现、QA 和只读代码审查 Agent。主 Agent 根据任务复杂度决定是否委派，默认最多并行 3 个子 Agent；任务简单时不并行。新项目或已接入项目执行 `agency init <项目目录>` 即可安装/更新 Agency 管理的子 Agent。用户自建同名 Agent 不会被覆盖。DSH 仍是独立备用工具，不会因这项配置自动成为 Cursor 子 Agent。详见 [Cursor 多 Agent 协作规范](docs/cursor-multi-agent.md)。
+
 ## 工程能力规则（v2.8.0）
 
 本版本新增六个按任务条件加载的工程能力域：
@@ -72,27 +74,9 @@ AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 
 
 ## 2. 重要边界
 
-**当前仓库不是 Multi-Agent Runtime。**
+Agency 不自建 Multi-Agent Runtime；实际并行执行由具体 Coding 工具的原生 Agent Runtime 提供。Cursor 通过项目根目录 `.cursor/agents/*.md` 安装精简子 Agent，`agency init` 会自动完成安装。主 Agent 根据任务复杂度自动决定是否委派，简单任务仍由主 Agent 独立完成。
 
-`AGENTS.md` 和各 Markdown 文件负责：
-
-- 定义角色
-- 定义研发规则
-- 定义工作流程
-- 定义项目上下文
-- 指导 AI 如何选择和使用这些内容
-
-但：
-
-> “读取多个 Markdown 文件”不等于运行时已经真正启动多个独立 Agent。
-
-真正的 Agent 调度、Subagent 并行和任务编排由具体 AI Coding 工具负责。
-
-当前版本优先保证：
-
-> **每一个 Agent 单独加载，也能够完成自己的工作。**
-
-未来如果需要，再根据具体 Runtime 能力增加编排层，而不是让核心 Agent 与某一个工具绑定。
+读取角色 Markdown 本身不等于启动独立 Agent；不支持子 Agent 的工具继续按单 Agent + Workflow 执行。Agency 不绑定 Orca、外部编排器或特定模型供应商。详见 `docs/cursor-multi-agent.md`。
 
 ## 3. 仓库结构
 
@@ -100,6 +84,7 @@ AI Development Agency 不是新的 AI Coding Runtime，也不是把多个 Agent 
 AI-Development-Agency/
 │
 ├── AGENTS.md                 # 总控规则 / AI 入口
+├── .cursor/agents/           # Cursor 原生子 Agent 适配（由 agency init 安装到业务项目）
 ├── agents/                   # AI 研发岗位
 │   ├── ai/                   # AI / Prompt / RAG / Multi-Agent
 │   ├── backend/              # Java / Python / API
@@ -125,7 +110,7 @@ AI-Development-Agency/
 ├── profiles/                 # 可选个人偏好配置（不作为团队强制规则）
 ├── scripts/                  # 工具链：agency CLI + 初始化 / 校验 / 进化脚本
 ├── templates/                # 项目 AGENTS.md / hook / CI / 提案等模板
-├── docs/                     # 使用手册、设计模式参考、规则清单、批量初始化、团队推广方案、载体归属迁移清单
+├── docs/                     # 使用手册、Cursor 多 Agent、设计模式参考、规则清单、批量初始化、团队推广方案
 ├── CHANGELOG.md              # 规则版本变更记录
 └── .github/                  # CI（validate.yml 规范守门）
 ```
