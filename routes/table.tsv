@@ -5,7 +5,7 @@
 # agents/rules: 逗号分隔；rules 为规范库相对路径。空字段允许。
 # workflow: 单个路径；多条冲突时升到 workflows/feature-development.md
 # risk: L1/L2/L3，输出取匹配中最高
-# stack: java|vue|react|python|sqlserver|ai|healthcare|any；install 按项目裁剪摘要
+# stack: java|vue|react|python|sql|sqlserver|mysql|postgresql|sqlite|ai|healthcare|any；install 按项目裁剪摘要
 # hint: 摘要读不到时的一行压缩，禁止含竖线 |
 #
 always|core|||rules/global.md,rules/minimalism.md,rules/security.md,rules/communication.md|||any|先理解再改；最小变更；表达直接清楚；先结论后依据；密钥不进代码；输入不可信；SQL 参数化
@@ -14,13 +14,15 @@ file|spring-boot|application*.yml,application*.yaml,application*.properties,*Con
 file|vue|*.vue|vue-developer|rules/vue.md|workflows/frontend-development.md|L2|vue|跟随项目 Vue 写法；禁 any；异步四态；复用项目已有组件与 UI 库
 file|react|*.tsx,*.jsx|react-developer|rules/react.md|workflows/frontend-development.md|L2|react|TypeScript；明确类型；复用既有状态管理与组件库
 file|python|*.py|python-developer|rules/python.md|workflows/backend-development.md|L2|python|类型明确；外部调用要超时重试；密钥见常驻红线
-file|sql|*.sql,*Mapper.xml,*mapper.xml|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L2|sqlserver|禁 SELECT *；迁移要锁/回滚/兼容说明
+file|sql|*.sql,*Mapper.xml,*mapper.xml|sql-developer|rules/database/sql-general.md|workflows/database-change.md|L2|sql|通用参数化、明确字段、确定分页；不猜测数据库方言
+file|sqlserver|*.sql,*Mapper.xml,*mapper.xml|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|SQL Server 专用：Query Store、锁、执行计划和版本化迁移
 keyword|java-task|spring boot,springboot,mybatis,controller,dto|java-developer|rules/java.md|workflows/backend-development.md|L2|java|Controller 收完整 DTO；禁业务 PathVariable；禁 Map；禁魔法值
 keyword|vue-task|vue,pinia,element plus,script setup|vue-developer|rules/vue.md|workflows/frontend-development.md|L2|vue|跟随项目 Vue 写法；禁 any；异步四态
 keyword|react-task|react,hooks,tsx|react-developer|rules/react.md|workflows/frontend-development.md|L2|react|TypeScript；明确类型；复用既有方案
 keyword|ui-ux|ui/ux,ui/ux设计,ui设计,ux设计,ui 设计,ux 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构|ui-designer,ux-designer,design-reviewer|rules/ui-ux-design.md|workflows/frontend-development.md|L2|any|按场景选择交互、视觉、无障碍和认知原则；不机械套用技术
 keyword|python-task|python,fastapi,django,pytest|python-developer|rules/python.md|workflows/backend-development.md|L2|python|类型明确；外部调用要超时重试
-keyword|sql-task|sql server,sqlserver,t-sql,tsql,存储过程,执行计划,query store|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|禁 SELECT *；迁移要锁/回滚/兼容
+keyword|sql-task|sql server,sqlserver,t-sql,tsql,存储过程,query store|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|SQL Server 专用规则；检查执行计划、锁、事务与迁移
+keyword|sql-general-task|SQL,SQL 查询,SQL 语句,Mapper SQL,数据库查询|sql-developer|rules/database/sql-general.md|workflows/database-change.md|L2|any|通用 SQL 安全、分页、写操作边界与方言确认
 keyword|ai-task|RAG,OCR,embedding,LLM,prompt,向量检索,重排序|ai-engineer,rag-engineer|rules/ai.md|workflows/ai-feature-development.md|L2|ai|模型输出不是事实；医疗链路加读 healthcare
 keyword|healthcare|医保,DRG,DIP,病组,病案,审核规则,医疗数据,患者,诊疗|medical-insurance-reviewer,healthcare-domain-expert|rules/healthcare.md|workflows/feature-development.md|L3|healthcare|规则可追溯；区分命中/无法判断；AI 建议不等于审核结论；日志禁敏感字段
 keyword|perf|性能,慢查询,吞吐,执行计划,profiler,优化延迟|sqlserver-performance|rules/performance.md|||any|先测量再改；禁止凭感觉优化

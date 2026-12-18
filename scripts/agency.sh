@@ -16,6 +16,8 @@
 #   agency require [--title] [dir] 创建需求单（人提需求用，产物在项目 .ai/requirements/）
 #   agency task [--title] [dir]    创建任务单（AI 执行证据，产物在项目 .ai/tasks/）
 #   agency audit [dir]             交叉核对任务单，验证 AI 是否真实按规范执行
+#   agency evidence record|report  记录与汇总结构化任务证据
+#   agency evaluate [--strict]     运行确定性路由 / Agent 权限配置评估
 #   agency debt [dir]              收割 agency: 注释为债务台账（简化留痕）
 #   agency memory <command>        项目长期记忆（自动读取/保存；本地、不提交 Git）
 #   agency feedback ...            记录规则使用反馈（自进化采集层）
@@ -40,7 +42,7 @@ SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 AGENCY_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 usage() {
-  sed -n '3,29p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 version_of() {
@@ -145,6 +147,8 @@ cmd_propose()  { "$SCRIPT_DIR/propose.sh" "$@"; }
 cmd_require()  { "$SCRIPT_DIR/requirement.sh" "$@"; }
 cmd_task()     { "$SCRIPT_DIR/task.sh" "$@"; }
 cmd_audit()    { "$SCRIPT_DIR/audit.sh" "$@"; }
+cmd_evidence() { "$SCRIPT_DIR/evidence.sh" "$@"; }
+cmd_evaluate() { "$SCRIPT_DIR/evaluate.sh" "$@"; }
 cmd_debt()     { "$SCRIPT_DIR/debt.sh" "${1:-}"; }
 cmd_review()   { "$SCRIPT_DIR/review.sh" "$@"; }
 cmd_evolve()   { bash "$SCRIPT_DIR/evolve.sh" "$@"; }
@@ -182,6 +186,8 @@ case "$cmd" in
   require)               cmd_require "$@";;
   task)                  cmd_task "$@";;
   audit)                 cmd_audit "${1:-}";;
+  evidence)              cmd_evidence "$@";;
+  evaluate)              cmd_evaluate "$@";;
   debt)                  cmd_debt "${1:-}";;
   review)                cmd_review;;
   evolve)                cmd_evolve "$@";;

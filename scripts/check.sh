@@ -562,14 +562,17 @@ cmd_install() {
   [ -n "$AGENCY_ROOT" ] || { echo "--install 需要完整规范库（templates/）。请用 agency check --install，不要用业务仓里的 .agency-check/check.sh。" >&2; exit 2; }
 
   mkdir -p "$dir/.agency-check" "$dir/.githooks" "$dir/.github/workflows" "$dir/.agents/skills"
+  [ -f "$AGENCY_ROOT/scripts/managed-resource.sh" ] || {
+    echo "缺少 scripts/managed-resource.sh，请更新中央 Agency 后重试。" >&2
+    exit 2
+  }
+  . "$AGENCY_ROOT/scripts/managed-resource.sh"
 
   # 本地记忆不提交 Git；初始化只补缺失文件，不覆盖已有项目记录。
   if [ -f "$AGENCY_ROOT/scripts/memory.sh" ]; then
     bash "$AGENCY_ROOT/scripts/memory.sh" init "$dir"
   fi
-  rm -rf "$dir/.agents/skills/agency-memory"
-  cp -R "$AGENCY_ROOT/skills/agency-memory" "$dir/.agents/skills/agency-memory"
-  echo "✓ 写入 $dir/.agents/skills/agency-memory/"
+  agency_sync_managed_dir "$AGENCY_ROOT/skills/agency-memory" "$dir/.agents/skills/agency-memory" "Skill agency-memory"
 
   cp "$AGENCY_ROOT/scripts/check.sh" "$dir/.agency-check/check.sh"
   cp "$AGENCY_ROOT/checks/catalog.tsv" "$dir/.agency-check/catalog.tsv"
@@ -597,15 +600,11 @@ cmd_install() {
     echo "✓ 写入 $dir/.github/workflows/agency-check.yml"
   fi
 
-  rm -rf "$dir/.agents/skills/agency-check"
-  cp -R "$AGENCY_ROOT/skills/agency-check" "$dir/.agents/skills/agency-check"
-  echo "✓ 写入 $dir/.agents/skills/agency-check/"
+  agency_sync_managed_dir "$AGENCY_ROOT/skills/agency-check" "$dir/.agents/skills/agency-check" "Skill agency-check"
 
   # code-review 与门禁同属审查侧：机器门禁先行，FAIL 就停，机器过了才做语义审查。
   # 装在这里而不是 route --install，是因为它依赖 agency check 的产出格式。
-  rm -rf "$dir/.agents/skills/code-review"
-  cp -R "$AGENCY_ROOT/skills/code-review" "$dir/.agents/skills/code-review"
-  echo "✓ 写入 $dir/.agents/skills/code-review/（Cursor 里 /code-review 可调用）"
+  agency_sync_managed_dir "$AGENCY_ROOT/skills/code-review" "$dir/.agents/skills/code-review" "Skill code-review"
 
   # Cursor 生命周期 hook：会话开始注入本地记忆；任务结束统一检查记忆与规则反馈回执。
   # 已有 hooks.json 用 Python 标准库合并，保留用户其它 hook，不覆盖整个配置。
