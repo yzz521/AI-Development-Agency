@@ -8,6 +8,7 @@ usage() {
 用法：
   agency evidence record --task-id <id> --status success|partial|failed [options] [project]
   agency evidence report [project]
+  agency evidence check --task-id <id> [--project <dir>]
 
 record 选项：
   --title <text>                 任务标题
@@ -34,7 +35,7 @@ mode="${1:-help}"
 [ "$#" -gt 0 ] && shift
 case "$mode" in
   -h|--help|help) usage; exit 0;;
-  record|report) ;;
+  record|report|check) ;;
   *) echo "未知 evidence 子命令: $mode" >&2; usage >&2; exit 2;;
 esac
 
@@ -51,6 +52,48 @@ cost_usd="unknown"
 checks_total="0"
 checks_passed="0"
 review="not-run"
+
+if [ "$mode" = "check" ]; then
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --task-id) task_id="${2:-}"; shift 2;;
+      --project) project="${2:-}"; shift 2;;
+      -h|--help) usage; exit 0;;
+      -*) echo "未知参数: $1" >&2; exit 2;;
+      *) project="$1"; shift;;
+    esac
+  done
+  [ -n "$task_id" ] || { echo "缺少必填参数 --task-id" >&2; exit 2; }
+  [[ "$task_id" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$ ]] || { echo "非法 task-id" >&2; exit 2; }
+  case "$task_id" in *..*) echo "非法 task-id" >&2; exit 2;; esac
+  project="$(cd "$project" 2>/dev/null && pwd)" || { echo "项目目录不存在: $project" >&2; exit 1; }
+  file="$project/.ai/evidence/tasks/$task_id.tsv"
+  [ -f "$file" ] || { echo "证据文件不存在: $file" >&2; exit 1; }
+  if awk -F '\t' -v id="$task_id" '
+    NR == 1 {
+      if (NF != 15 || $1 != "schema_version" || $2 != "task_id" || $15 != "source") bad=1
+      next
+    }
+    NR == 2 {
+      seen=1
+      if (NF != 15 || $1 != "1" || $2 != id) bad=1
+      if ($4 !~ /^(success|partial|failed)$/ || $5 !~ /^L[123]$/) bad=1
+      if ($6 !~ /^[1-9][0-9]*$/ || $7 !~ /^[0-9]+$/ || $7+0 > $6+0) bad=1
+      if ($8 !~ /^[0-9]+$/ || $11 !~ /^[0-9]+$/ || $12 !~ /^[0-9]+$/ || $12+0 > $11+0) bad=1
+      if ($9 != "unknown" && $9 !~ /^[0-9]+$/) bad=1
+      if ($10 != "unknown" && $10 !~ /^[0-9]+([.][0-9]{1,4})?$/) bad=1
+      if ($13 !~ /^(pass|fail|not-run)$/ || $14 == "" || $15 != "manual") bad=1
+      next
+    }
+    END { if (NR != 2 || !seen || bad) exit 1 }
+  ' "$file"; then
+    echo "PASS evidence-check task=$task_id"
+  else
+    echo "FAIL evidence-check schema or fields invalid: $file" >&2
+    exit 1
+  fi
+  exit 0
+fi
 
 if [ "$mode" = "report" ]; then
   while [ "$#" -gt 0 ]; do
