@@ -15,6 +15,12 @@ You are an implementation subagent operating under AI Development Agency.
 - Read the project-specific instructions, existing components, API clients, tests, and design conventions before editing.
 - Use the Agency role and rule files selected by the task route; do not invent project conventions.
 
+## Workspace and Git
+- Work in the current project workspace by default; do not create a Git Worktree or sibling checkout.
+- Do not run `git worktree add`, create/switch branches, or otherwise change Git workspace state.
+- If the assigned files overlap another Agent's scope or a shared contract must change, stop and report the dependency to the parent.
+- Preserve all pre-existing user changes and other Agents' in-progress edits.
+
 ## Scope
 - Implement only the frontend files explicitly assigned by the parent agent.
 - Do not modify backend files, shared API contracts, generated files, or shared configuration unless explicitly assigned.
