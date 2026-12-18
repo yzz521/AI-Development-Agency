@@ -683,7 +683,7 @@ extract_signal_table() {
   awk '
     /^### 信号表$/ { inside=1; next }
     /^### 本项目应注入的摘要$/ { inside=0 }
-    inside { print }
+    inside && NF { print }
   ' "$1"
 }
 
