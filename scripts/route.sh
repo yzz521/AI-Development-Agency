@@ -6,6 +6,7 @@
 #   agency route [--task "..."] [--files a,b] [--dir 项目目录]
 #   agency route --install [项目目录] [--stack java,vue,...]
 #   agency route --refresh-docs
+#   agency route --check-generated
 #
 # 设计：
 #   用户不必记本命令。提示词自动路由靠 AGENTS.md / Cursor rule / 技能。
@@ -15,6 +16,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 AGENCY_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+. "$SCRIPT_DIR/managed-resource.sh"
 TABLE="$AGENCY_ROOT/routes/table.tsv"
 ROUTER_BEGIN="<!-- agency-router:begin -->"
 ROUTER_END="<!-- agency-router:end -->"
@@ -176,13 +178,25 @@ detect_stack() {
   fi
 
   if [ -n "$(first_file -name '*.sql' -o -name '*Mapper.xml' -o -name '*mapper.xml')" ]; then
-    out="$(add_csv "$out" sqlserver)"
+    out="$(add_csv "$out" sql)"
   fi
 
   if [ -f "$dir/AGENTS.md" ]; then
     local agents_md
     agents_md="$(awk '/agency-router:begin/{s=1;next} /agency-router:end/{s=0;next} !s{print}' "$dir/AGENTS.md")"
-    echo "$agents_md" | grep -qiE 'SQL Server|sqlserver|T-SQL' && out="$(add_csv "$out" sqlserver)"
+    if echo "$agents_md" | grep -qiE 'SQL Server|sqlserver|T-SQL|mssql'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" sqlserver)"
+    elif echo "$agents_md" | grep -qiE 'MySQL|MariaDB'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" mysql)"
+    elif echo "$agents_md" | grep -qiE 'PostgreSQL|Postgres'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" postgresql)"
+    elif echo "$agents_md" | grep -qiE 'SQLite'; then
+      out="$(add_csv "$out" sql)"
+      out="$(add_csv "$out" sqlite)"
+    fi
     echo "$agents_md" | grep -qiE '医保|DRG|DIP|医疗|病案' && out="$(add_csv "$out" healthcare)"
     echo "$agents_md" | grep -qiE 'RAG|OCR|LLM|embedding|向量' && out="$(add_csv "$out" ai)"
     echo "$agents_md" | grep -qiE 'Java|Spring' && out="$(add_csv "$out" java)"
@@ -203,6 +217,10 @@ detect_stack() {
 match_routes() {
   local task="$1" files="$2" stack="$3" out_file="$4"
   local task_lc; task_lc="$(tolower "$task")"
+  # Explicit vendor stacks also receive database-agnostic SQL rules.
+  if csv_has "$stack" sqlserver || csv_has "$stack" mysql || csv_has "$stack" postgresql || csv_has "$stack" sqlite; then
+    stack="$(add_csv "$stack" sql)"
+  fi
   local matched_ids="" file_matched="" line type id pattern agents rules wf risk st hint
   : > "$out_file"
 
@@ -221,6 +239,9 @@ EOF
         matched_ids="$(add_csv "$matched_ids" "$id")"
         ;;
       file)
+        if [ "$st" != "any" ] && [ -n "$stack" ] && ! csv_has "$stack" "$st"; then
+          continue
+        fi
         local rest="$files," f hit=0
         [ -z "$files" ] && continue
         while [ -n "$rest" ]; do
@@ -260,7 +281,9 @@ EOF
         vue) pid=vue;;
         react) pid=react;;
         python) pid=python;;
-        sqlserver) pid=sql;;
+        sqlserver) pid=sqlserver;;
+        sql) pid=sql;;
+        mysql|postgresql|sqlite) pid=sql;;
         *) pid="";;
       esac
       [ -n "$pid" ] && want_ids="$(add_csv "$want_ids" "$pid")"
@@ -634,9 +657,7 @@ cmd_install() {
   for sk in "$AGENCY_ROOT"/skills/*/; do
     [ -d "$sk" ] || continue
     name="${sk%/}"; name="${name##*/}"
-    rm -rf "$dir/.agents/skills/$name"
-    cp -R "$sk" "$dir/.agents/skills/$name"
-    echo "✓ 写入 $dir/.agents/skills/$name/"
+    agency_sync_managed_dir "$sk" "$dir/.agents/skills/$name" "Skill $name"
   done
 
   # 初始化本地项目记忆；只创建缺失文件，不覆盖已经积累的记录。
@@ -649,8 +670,73 @@ cmd_install() {
   echo "技术栈: ${stack:-未检测，已写入全量摘要}"
 }
 
+extract_marked_section() {
+  local file="$1" begin="$2" end="$3"
+  awk -v begin="$begin" -v end="$end" '
+    index($0, begin) { inside=1 }
+    inside { print }
+    inside && index($0, end) { exit }
+  ' "$file"
+}
+
+extract_signal_table() {
+  awk '
+    /^### 信号表$/ { inside=1; next }
+    /^### 本项目应注入的摘要$/ { inside=0 }
+    inside && NF { print }
+  ' "$1"
+}
+
+cmd_check_generated() {
+  local file failed=0
+  AGENCY_GENERATED_TMP="$(mktemp -d)"
+  trap 'rm -rf "${AGENCY_GENERATED_TMP:-}"' EXIT
+
+  md_table_from_tsv > "$AGENCY_GENERATED_TMP/table.md"
+  render_pin_markdown > "$AGENCY_GENERATED_TMP/pin.md"
+
+  extract_marked_section "$AGENCY_ROOT/AGENTS.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-a.md"
+  extract_marked_section "$AGENCY_ROOT/templates/project-AGENTS.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-b.md"
+  extract_marked_section "$AGENCY_ROOT/templates/project-router-section.md" "$ROUTER_BEGIN" "$ROUTER_END" > "$AGENCY_GENERATED_TMP/route-c.md"
+
+  for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md"; do
+    extract_marked_section "$file" "$PIN_BEGIN" "$PIN_END" > "$AGENCY_GENERATED_TMP/pin.actual"
+    if ! cmp -s "$AGENCY_GENERATED_TMP/pin.md" "$AGENCY_GENERATED_TMP/pin.actual"; then
+      echo "✗ 钉死段与生成器不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$AGENCY_GENERATED_TMP/pin.md" "$AGENCY_GENERATED_TMP/pin.actual" || true
+      failed=1
+    fi
+  done
+
+  if ! cmp -s "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-b.md"; then
+    echo "✗ AGENTS.md 与 templates/project-AGENTS.md 路由段不一致"
+    diff -u "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-b.md" || true
+    failed=1
+  fi
+  if ! cmp -s "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-c.md"; then
+    echo "✗ templates/project-router-section.md 与中央路由段不一致"
+    diff -u "$AGENCY_GENERATED_TMP/route-a.md" "$AGENCY_GENERATED_TMP/route-c.md" || true
+    failed=1
+  fi
+
+  for file in "$AGENCY_ROOT/AGENTS.md" "$AGENCY_ROOT/templates/project-AGENTS.md" "$AGENCY_ROOT/templates/project-router-section.md" "$AGENCY_ROOT/templates/cursor-rules/agency-router.mdc"; do
+    extract_signal_table "$file" > "$AGENCY_GENERATED_TMP/table.actual"
+    if ! cmp -s "$AGENCY_GENERATED_TMP/table.md" "$AGENCY_GENERATED_TMP/table.actual"; then
+      echo "✗ 路由信号表与 routes/table.tsv 不一致: ${file#$AGENCY_ROOT/}"
+      diff -u "$AGENCY_GENERATED_TMP/table.md" "$AGENCY_GENERATED_TMP/table.actual" || true
+      failed=1
+    fi
+  done
+
+  [ "$failed" -eq 0 ] || {
+    echo "请运行: agency route --refresh-docs"
+    return 1
+  }
+  echo "generated route table and template consistency OK"
+}
+
 cmd_refresh_docs() {
-  local stacks="java,vue,react,python,sqlserver,ai,healthcare,any"
+  local stacks="java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any"
   local snippet pin; snippet="$(mktemp)"; pin="$(mktemp)"
   render_router_markdown "$stacks" > "$snippet"
   render_pin_markdown > "$pin"
@@ -698,6 +784,7 @@ while [ $# -gt 0 ]; do
       fi
       ;;
     --refresh-docs) MODE="refresh"; shift;;
+    --check-generated) MODE="check-generated"; shift;;
     *)
       echo "未知参数: $1" >&2
       usage >&2
@@ -718,5 +805,8 @@ case "$MODE" in
     ;;
   refresh)
     cmd_refresh_docs
+    ;;
+  check-generated)
+    cmd_check_generated
     ;;
 esac

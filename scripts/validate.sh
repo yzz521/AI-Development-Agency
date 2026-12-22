@@ -37,7 +37,7 @@ ref_ok() {
 echo "== 校验规范库：$AGENCY_ROOT =="
 
 # 1. 结构完整性
-for d in agents rules workflows context contracts artifacts validation evolution templates scripts routes skills checks profiles; do
+for d in agents rules workflows context contracts artifacts validation evolution templates scripts routes skills checks profiles policies evaluations; do
   [ -d "$d" ] && ok "目录 $d/" || fail "缺少目录 $d/"
 done
 [ -f AGENTS.md ] && ok "AGENTS.md" || fail "缺少 AGENTS.md"
@@ -62,7 +62,7 @@ else
 fi
 grep -q '^### 7\. 简单问题优先简答$' rules/communication.md && grep -q '默认用 \*\*1—3 句话\*\*' rules/communication.md && ok "communication 简答约束" || fail "communication 缺少简单问题简答约束"
 [ -f CHANGELOG.md ] && ok "CHANGELOG.md" || fail "缺少 CHANGELOG.md"
-for f in rules/architecture.md rules/api.md rules/caching-concurrency.md rules/reliability.md rules/testing.md rules/observability.md docs/engineering-patterns.md; do
+for f in rules/architecture.md rules/api.md rules/caching-concurrency.md rules/reliability.md rules/testing.md rules/observability.md rules/database/sql-general.md docs/engineering-patterns.md; do
   [ -f "$f" ] && ok "$f" || fail "缺少 $f"
 done
 
@@ -220,6 +220,20 @@ else
   cat /tmp/agency-route-selftest.log >&2 || true
 fi
 
+if bash scripts/managed-resource-selftest.sh >/tmp/agency-managed-resource-selftest.log 2>&1; then
+  ok "managed-resource-selftest"
+else
+  fail "managed-resource-selftest 失败（见 /tmp/agency-managed-resource-selftest.log）"
+  cat /tmp/agency-managed-resource-selftest.log >&2 || true
+fi
+
+if bash scripts/route.sh --check-generated >/tmp/agency-generated-docs.log 2>&1; then
+  ok "generated-docs consistency"
+else
+  fail "generated-docs consistency 失败（见 /tmp/agency-generated-docs.log）"
+  cat /tmp/agency-generated-docs.log >&2 || true
+fi
+
 # 12. 增量门禁 catalog + 技能 + 契约
 echo "── 增量门禁 ──"
 [ -f checks/catalog.tsv ] && ok "checks/catalog.tsv" || fail "缺少 checks/catalog.tsv"
@@ -280,6 +294,36 @@ grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
   && ok "钉死段含 feedback 回执" \
   || fail "钉死段缺少 agency-feedback 回执"
 
+# 13. Agent Runtime 权限策略声明
+if bash scripts/agent-policy-check.sh >/tmp/agency-agent-policy-check.log 2>&1; then
+  ok "agent-policy-check"
+else
+  fail "agent-policy-check 失败（见 /tmp/agency-agent-policy-check.log）"
+  cat /tmp/agency-agent-policy-check.log >&2 || true
+fi
+
+# 14. 确定性路由 Evaluation（不是 LLM 语义质量评分）
+if bash scripts/evaluate.sh --strict >/tmp/agency-evaluation.log 2>&1; then
+  ok "evaluation suite"
+else
+  fail "evaluation suite 失败（见 /tmp/agency-evaluation.log）"
+  cat /tmp/agency-evaluation.log >&2 || true
+fi
+
+# 15. 执行证据存储、不可变性与汇总指标自测
+if bash scripts/evaluate-selftest.sh >/tmp/agency-evaluate-selftest.log 2>&1; then
+  ok "evaluate-selftest (CRLF compatibility)"
+else
+  fail "evaluate-selftest 失败（见 /tmp/agency-evaluate-selftest.log）"
+  cat /tmp/agency-evaluate-selftest.log >&2 || true
+fi
+
+if bash scripts/evidence-selftest.sh >/tmp/agency-evidence-selftest.log 2>&1; then
+  ok "evidence-selftest"
+else
+  fail "evidence-selftest 失败（见 /tmp/agency-evidence-selftest.log）"
+  cat /tmp/agency-evidence-selftest.log >&2 || true
+fi
 echo
 echo "PASS=$PASS WARN=$WARN FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

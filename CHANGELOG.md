@@ -1,3 +1,28 @@
+# Changelog
+
+## v2.11.0（2026-12-18）
+
+**Agent 权限策略、确定性 Evaluation 与结构化任务证据（MINOR）**
+
+- Cursor 只读 Review / QA 子 Agent 增加运行时 `readonly: true`；实现 Agent 显式 `readonly: false`。共享工作区是并行默认模式，由主 Agent 按不重叠文件所有权分配写入；Worktree 仅用于确有隔离需要的例外场景。
+- 新增 Agent 能力清单与策略校验，防止只读角色的 Runtime frontmatter 与说明发生漂移；补充 Cursor Read Access / Sandbox 的用户侧设置边界。
+- 新增确定性路由 Evaluation 用例，检查预期路由 ID、风险等级和规则命中；纳入 `agency validate`。
+- 新增 `agency evidence record` / `agency evidence report`，结构化保存任务结果、Agent 数、并行度、人工介入、验证、Review、耗时与已知成本。
+- 任务证据采用追加式不可覆盖记录；明确当前数据为人工自报，不声称平台遥测或 LLM 行为质量基准。
+- 更新 Cursor 多 Agent、任务单、Agency CLI、README 与总控规则。
+## v2.10.0（2026-12-18）
+
+**安装安全、规范生成一致性、SQL 方言识别与反馈同步可见性（MINOR）**
+
+- 新增统一的 Agency 资源同步器：仅更新内容未被修改的受管目录；识别旧版未标记副本；保留自定义 Skill、符号链接和本地修改。
+- 增加受管资源覆盖回归测试，并纳入 `agency validate`。
+- 路由安装器与门禁安装器统一使用安全同步器，避免重复初始化删除用户 Skill。
+- SQL 路由默认使用数据库无关规则；仅在项目上下文明确 SQL Server 时附加 SQL Server 专用规则。
+- 新增 SQL Developer 角色与通用 SQL 规范；文件类型不再直接推断 SQL Server。
+- 新增生成文件一致性检查，防止路由表、AGENTS.md、项目模板与 Cursor 规则之间漂移。
+- 自进化反馈输出本地 / 已提交 / 待推送 / 已同步状态；不会未经用户授权自动发布可能包含敏感信息的反馈。
+- 更新日常手册中的门禁默认项说明；GitHub Actions 固定到已验证的不可变 SHA，并增加并发取消和超时。
+
 ## v2.9.1（2026-12-18）
 
 **Cursor 多 Agent 工作区策略修正：共享工作区优先（PATCH）**
@@ -7,8 +32,6 @@
 - Worktree 降为例外隔离机制：仅在无法通过文件所有权安全并行或需要比较同一模块的不同实现时申请；创建前必须向用户说明路径、分支、整合与清理方式并获得确认。
 - 明确子 Agent 不得擅自创建 Worktree、切换分支、覆盖其他 Agent 的未完成修改或清理用户已有改动。
 - 同步更新 `AGENTS.md`、Cursor 多 Agent 文档、Cursor 接入指南、README 和子 Agent 角色边界。
-
-# Changelog
 
 ## v2.9.0（2026-12-18）
 

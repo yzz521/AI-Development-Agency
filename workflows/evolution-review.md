@@ -20,9 +20,10 @@ Agent: 当前执行任务的 Agent
 ## Stage 2 — 自动汇总
 Automation: `scripts/evolve.sh` + `.github/workflows/evolution-review.yml`
 1. 统计最近 30 天反馈。
-2. 输出各 kind 数量、原始反馈摘要和触发原因。
+2. 输出各 kind 数量、原始反馈摘要和触发原因。GitHub Actions 只读取当前远程分支中已提交的反馈文件；本地未提交或未推送记录不会进入此报告。
 3. 达到阈值时创建 GitHub Issue；若已有未关闭的 Evolution review Issue，则不重复创建。
 4. 此阶段不调用模型 API、不判断语义重复、不修改规则。
+5. 本地反馈文件是否已发布，由 `agency feedback` 的 `remote-sync` 状态提示；不得把本地落盘回执解释为远程同步成功。
 
 ## Stage 3 — Curator 分析
 Agent: `agency-curator`

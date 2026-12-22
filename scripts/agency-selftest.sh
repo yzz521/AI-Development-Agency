@@ -107,6 +107,18 @@ else
   fail "validate workflow 没有 windows-latest CLI 自测"
 fi
 
+# 8. Evaluation / Evidence CLI wiring
+if grep -q 'cmd_evidence()' "$CLI" \
+  && grep -q 'cmd_evaluate()' "$CLI" \
+  && grep -Eq 'evidence\)[[:space:]]+cmd_evidence' "$CLI" \
+  && grep -Eq 'evaluate\)[[:space:]]+cmd_evaluate' "$CLI" \
+  && [ -x "$SCRIPT_DIR/evidence.sh" ] \
+  && [ -x "$SCRIPT_DIR/evaluate.sh" ] \
+  && [ -x "$SCRIPT_DIR/agent-policy-check.sh" ]; then
+  ok "Evaluation / Evidence CLI wiring"
+else
+  fail "Evaluation / Evidence CLI wiring is incomplete"
+fi
 echo
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]
