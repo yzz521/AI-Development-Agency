@@ -814,4 +814,24 @@ SCAN_SEC=$((SCAN_END - FILTER_START))
 
 echo "agency-check: mode=$MODE result=$([ "$FAIL_N" -eq 0 ] && echo PASS || echo FAIL) hits=$FAIL_N checks=$ENABLED_IDS${HIT_IDS:+ hit_ids=$HIT_IDS}${BASE:+ base=$BASE} raw_lines=$RAW_LINES scanned_lines=$FILTERED_LINES files=$FILTERED_FILES collect_s=${COLLECT_SEC} filter_s=${FILTER_SEC} scan_s=${SCAN_SEC} total_s=${TOTAL_SEC}"
 
+# Default worktree checks publish a PASS fingerprint so Cursor Stop Hook can
+# reuse a manual check instead of scanning the same unchanged diff again.
+if [ "$FAIL_N" -eq 0 ] && [ "$MODE" = "work" ] && [ -n "$GIT_ROOT" ]; then
+  CHECK_FINGERPRINT="$(
+    {
+      git -C "$GIT_ROOT" diff --binary HEAD 2>/dev/null || git -C "$GIT_ROOT" diff --binary
+      git -C "$GIT_ROOT" ls-files --others --exclude-standard -z 2>/dev/null |
+        while IFS= read -r -d '' rel; do
+          [ -f "$GIT_ROOT/$rel" ] || continue
+          printf 'UNTRACKED:%s\n' "$rel"
+          cksum "$GIT_ROOT/$rel"
+        done
+    } | cksum | awk '{print $1 ":" $2}'
+  )"
+  ROOT_KEY="$(printf '%s' "$GIT_ROOT" | cksum | awk '{print $1}')"
+  CACHE_DIR="${TMPDIR:-/tmp}/agency-stop-check"
+  mkdir -p "$CACHE_DIR"
+  printf '%s' "$CHECK_FINGERPRINT" > "$CACHE_DIR/$ROOT_KEY"
+fi
+
 [ "$FAIL_N" -eq 0 ]
