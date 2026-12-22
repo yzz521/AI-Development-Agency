@@ -64,7 +64,7 @@ cmd_status() {
 cmd_sync() {
   local dir="${1:-$(pwd)}"
   [ "$#" -le 1 ] || { echo "用法: agency sync [项目目录]" >&2; return 2; }
-  "$SCRIPT_DIR/route.sh" --supplement "$dir"
+  bash "$SCRIPT_DIR/route.sh" --supplement "$dir"
 }
 
 cmd_init() {
