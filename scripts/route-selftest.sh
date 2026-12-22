@@ -130,7 +130,7 @@ ln -s "$ROOT" "$sync_project/.ai/agency"
 printf '# sync demo\n技术栈：Java Spring Boot\n' > "$sync_project/AGENTS.md"
 printf 'local agency-route skill\n' > "$sync_project/.agents/skills/agency-route/SKILL.md"
 printf 'custom backend role\n' > "$sync_project/.cursor/agents/backend-implementer.md"
-bash "$ROUTE" --supplement "$sync_project" > "$sync_tmp/supplement-first.log"
+bash "$ROOT/scripts/agency.sh" sync "$sync_project" > "$sync_tmp/supplement-first.log"
 grep -q 'agency-router:begin' "$sync_project/AGENTS.md" || { rm -rf "$sync_tmp"; fail "sync 未刷新 AGENTS 路由区块"; }
 [ -f "$sync_project/.cursor/rules/agency-router.mdc" ] || { rm -rf "$sync_tmp"; fail "sync 未补充 Cursor 路由规则"; }
 [ -f "$sync_project/.agents/skills/agency-task/SKILL.md" ] || { rm -rf "$sync_tmp"; fail "sync 未补充缺失 Skill"; }
@@ -139,7 +139,7 @@ grep -q 'local agency-route skill' "$sync_project/.agents/skills/agency-route/SK
 grep -q 'custom backend role' "$sync_project/.cursor/agents/backend-implementer.md" || { rm -rf "$sync_tmp"; fail "sync 覆盖了自定义 Cursor Agent"; }
 printf 'user edited skill\n' >> "$sync_project/.agents/skills/agency-task/SKILL.md"
 printf 'user edited reviewer\n' >> "$sync_project/.cursor/agents/code-reviewer.md"
-bash "$ROUTE" --supplement "$sync_project" > "$sync_tmp/supplement-second.log"
+bash "$ROOT/scripts/agency.sh" sync "$sync_project" > "$sync_tmp/supplement-second.log"
 grep -q 'user edited skill' "$sync_project/.agents/skills/agency-task/SKILL.md" || { rm -rf "$sync_tmp"; fail "二次 sync 覆盖了已有 Skill"; }
 grep -q 'user edited reviewer' "$sync_project/.cursor/agents/code-reviewer.md" || { rm -rf "$sync_tmp"; fail "二次 sync 覆盖了已有 Cursor Agent"; }
 [ ! -e "$sync_project/.githooks" ] || { rm -rf "$sync_tmp"; fail "sync 不应安装 Git hooks"; }
