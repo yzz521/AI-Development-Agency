@@ -46,6 +46,18 @@ else
   fail 'cmd_init 未将 "$@" 完整传递给 init-project.sh'
 fi
 
+# 4. 增量 sync 命令：CLI 必须公开并透传到路由安装器。
+if grep -q 'agency sync \[dir\]' "$CLI" \
+  && grep -q 'cmd_sync()' "$CLI" \
+  && grep -Eq 'sync\)[[:space:]]+cmd_sync "\$@"' "$CLI" \
+  && grep -q -- '--supplement' "$SCRIPT_DIR/route.sh" \
+  && grep -q 'agency_install_missing_dir' "$SCRIPT_DIR/managed-resource.sh" \
+  && grep -q 'agency_install_missing_cursor_agents' "$SCRIPT_DIR/managed-resource.sh"; then
+  ok "agency sync 增量补充命令 wiring"
+else
+  fail "agency sync 增量补充命令 wiring 不完整"
+fi
+
 # 4. 检查 scripts/ 下所有 Shell 脚本语法（兼容 macOS 自带 Bash 3.2）。
 syntax_bad=0
 syntax_count=0

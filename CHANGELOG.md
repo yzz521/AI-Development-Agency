@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.12.0（2026-12-22）
+
+**新增项目增量补充命令 `agency sync`（MINOR）**
+
+- 为已接入项目新增 `agency sync [dir]`：拉取中央仓库更新后，只补装项目中缺失的 Skill 和 Cursor Agent。
+- 刷新项目中 Agency 管理的路由 / 固定规则区块，使新增路由与规则摘要生效；项目自定义正文保持不变。
+- 增量模式不更新任何已存在的 Skill / Cursor Agent，即使其带有 Agency 管理标记；自定义同名资源和符号链接均保留。
+- 不创建或修复项目 `.ai/agency` 链接，不安装 Git Hook / CI 门禁；首次接入或完整刷新仍使用 `agency init`。
+- 增加增量安装、已有资源保护与 CLI 路由回归测试。
+
 ## v2.11.0（2026-12-18）
 
 **Agent 权限策略、确定性 Evaluation 与结构化任务证据（MINOR）**

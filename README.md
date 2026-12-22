@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.11.0**
+> 当前版本：**v2.12.0**
 
 AI Development Agency 不自建模型运行时或独立编排服务，而是把研发岗位、技术规则、工作流程和项目背景整理成结构化规范，供 **Cursor、Codex、Reasonix、DeepSeek Harness** 等 AI Coding 工具共同使用。Cursor 项目可额外安装原生 Subagents 配置，由 Cursor Runtime 执行并行任务；其他工具继续按各自能力运行。
 
@@ -56,7 +56,7 @@ AI Development Agency 不自建模型运行时或独立编排服务，而是把�
 
 ## Cursor 原生多 Agent（v2.9.0）
 
-Cursor 项目接入 Agency 后，可通过项目根目录 `.cursor/agents/` 自动发现后端实现、前端实现、QA 和只读代码审查 Agent。主 Agent 根据任务复杂度决定是否委派，默认最多并行 3 个子 Agent；任务简单时不并行。**默认共享当前项目工作区，按文件所有权隔离写入范围；Worktree 仅作需用户确认的例外，不会因并行自动创建。**新项目或已接入项目执行 `agency init <项目目录>` 即可安装/更新 Agency 管理的子 Agent。用户自建同名 Agent 不会被覆盖。DSH 仍是独立备用工具，不会因这项配置自动成为 Cursor 子 Agent。详见 [Cursor 多 Agent 协作规范](docs/cursor-multi-agent.md)。
+Cursor 项目接入 Agency 后，可通过项目根目录 `.cursor/agents/` 自动发现后端实现、前端实现、QA 和只读代码审查 Agent。主 Agent 根据任务复杂度决定是否委派，默认最多并行 3 个子 Agent；任务简单时不并行。**默认共享当前项目工作区，按文件所有权隔离写入范围；Worktree 仅作需用户确认的例外，不会因并行自动创建。**新项目首次执行 `agency init <项目目录>`；中央仓库拉取更新后，可执行 `agency sync <项目目录>` 只补充缺失的 Skill / Cursor Agent，并刷新 Agency 管理的路由区块，不覆盖已有资源。用户自建同名 Agent 不会被覆盖。DSH 仍是独立备用工具，不会因这项配置自动成为 Cursor 子 Agent。详见 [Cursor 多 Agent 协作规范](docs/cursor-multi-agent.md)。
 
 ## Agent 权限、Evaluation 与任务证据（v2.11.0）
 
@@ -141,7 +141,10 @@ AI-Development-Agency/
 #    之后直接对 AI 下任务即可，不必先记 agency use / agency route
 agency init ~/workspace/你的项目
 
-# 2b) 想一步装全（连增量门禁一起）：加 --with-gate
+# 2b) 中央 Agency 后续有新增资源时，只补充新内容（不会重装已有 Skill / Agent）
+agency sync ~/workspace/你的项目
+
+# 2c) 想一步装全（连增量门禁一起）：加 --with-gate
 agency init ~/workspace/你的项目 --with-gate
 
 # 3) 可选：检查这次任务会命中哪些摘要
