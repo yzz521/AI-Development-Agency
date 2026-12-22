@@ -519,10 +519,22 @@ collect_added() {
 
 # ---------- 扫描 ----------
 
+# 路径排除与注释过滤只做一次，避免在「规则 × 新增行」热循环中重复计算。
+prepare_scan_lines() {
+  local input="$1" output="$2"
+  local path lineno text
+  while IFS=$'\t' read -r path lineno text || [ -n "$path" ]; do
+    [ -n "$path" ] || continue
+    skip_path "$path" && continue
+    is_comment_or_import "$text" && continue
+    printf '%s\t%s\t%s\n' "$path" "$lineno" "$text"
+  done < "$input" > "$output"
+}
+
 scan() {
   local lines_file="$1"
   local id default severity globs engine rule message
-  local path lineno text
+  local path lineno text rule_index=0
   FAIL_N=0
   HIT_IDS=""
   ENABLED_IDS=""
@@ -534,11 +546,11 @@ $crow
 EOF
     check_enabled "$id" "$default" || continue
     ENABLED_IDS="$(add_csv "$ENABLED_IDS" "$id")"
+    rule_index=$((rule_index+1))
+    printf '[agency-check] 规则 %s：%s\n' "$rule_index" "$id" >&2
     while IFS=$'\t' read -r path lineno text || [ -n "$path" ]; do
       [ -n "$path" ] || continue
-      skip_path "$path" && continue
       file_matches_any_glob "$path" "$globs" || continue
-      is_comment_or_import "$text" && continue
       if run_engine "$engine" "$text"; then
         FAIL_N=$((FAIL_N+1))
         HIT_IDS="$(add_csv "$HIT_IDS" "$id")"
@@ -775,12 +787,31 @@ if [ "$MODE" = "base" ]; then
   fi
 fi
 
+CHECK_START="$(date +%s)"
 TMP="$(mktemp)"
-trap 'rm -f "$TMP"' EXIT
+FILTERED="$(mktemp)"
+trap 'rm -f "$TMP" "$FILTERED"' EXIT
+
+COLLECT_START="$(date +%s)"
+printf '[agency-check] 收集新增代码行（mode=%s）...\n' "$MODE" >&2
 collect_added "$TMP"
+COLLECT_END="$(date +%s)"
+RAW_LINES="$(wc -l < "$TMP" | tr -d ' ')"
 
-scan "$TMP"
+printf '[agency-check] 预过滤路径与注释...\n' >&2
+prepare_scan_lines "$TMP" "$FILTERED"
+FILTERED_LINES="$(wc -l < "$FILTERED" | tr -d ' ')"
+FILTERED_FILES="$(cut -f1 "$FILTERED" | sort -u | wc -l | tr -d ' ')"
+FILTER_START="$(date +%s)"
 
-echo "agency-check: mode=$MODE result=$([ "$FAIL_N" -eq 0 ] && echo PASS || echo FAIL) hits=$FAIL_N checks=$ENABLED_IDS${HIT_IDS:+ hit_ids=$HIT_IDS}${BASE:+ base=$BASE}"
+printf '[agency-check] 开始规则扫描：%s 行 / %s 个文件\n' "$FILTERED_LINES" "$FILTERED_FILES" >&2
+scan "$FILTERED"
+SCAN_END="$(date +%s)"
+TOTAL_SEC=$((SCAN_END - CHECK_START))
+COLLECT_SEC=$((COLLECT_END - COLLECT_START))
+FILTER_SEC=$((FILTER_START - COLLECT_END))
+SCAN_SEC=$((SCAN_END - FILTER_START))
+
+echo "agency-check: mode=$MODE result=$([ "$FAIL_N" -eq 0 ] && echo PASS || echo FAIL) hits=$FAIL_N checks=$ENABLED_IDS\${HIT_IDS:+ hit_ids=$HIT_IDS}\${BASE:+ base=$BASE} raw_lines=$RAW_LINES scanned_lines=$FILTERED_LINES files=$FILTERED_FILES collect_s=\${COLLECT_SEC} filter_s=\${FILTER_SEC} scan_s=\${SCAN_SEC} total_s=\${TOTAL_SEC}"
 
 [ "$FAIL_N" -eq 0 ]

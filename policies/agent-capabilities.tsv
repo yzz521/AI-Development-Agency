@@ -1,5 +1,0 @@
-# agent|capability|readonly|write_policy
-backend-implementer|implementer|false|dedicated-worktree-for-parallel-writes
-frontend-implementer|implementer|false|dedicated-worktree-for-parallel-writes
-qa-reviewer|reviewer|true|read-only-runtime
-code-reviewer|reviewer|true|read-only-runtime

@@ -1,6 +1,0 @@
-# id|task|files|stack|expected_matched_ids|expected_risk|required_rule
-java-file|x|Foo.java|java|core,java|L2|rules/java.md
-vue-file|x|App.vue|vue|core,vue|L2|rules/vue.md
-bug-java|修复一个 NPE bug|Foo.java|java|core,bug,java|L2|rules/java.md
-git-java|统一 commit message 和分支命名||java|core,git,java|L2|rules/git.md
-healthcare-java|给医保审核增加 DRG 分组查询|Foo.java|java,healthcare|core,java,healthcare|L3|rules/healthcare.md

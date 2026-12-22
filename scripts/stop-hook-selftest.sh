@@ -41,6 +41,13 @@ expect_feedback() {
     fail "$1: expected feedback nudge, got: $out"
   fi
 }
+expect_check_error() {
+  local out
+  out="$(stop "$2")"
+  if ! printf '%s' "$out" | grep -q '增量门禁执行异常'; then
+    fail "$1: expected check execution diagnostic, got: $out"
+  fi
+}
 
 expect_check() {
   local out
@@ -114,7 +121,7 @@ echo "usage error" >&2
 exit 2
 EOF
 chmod +x "$PROJ/.agency-check/check.sh"
-expect_feedback "check env error" "$(json completed env-1)"
+expect_check_error "check env error" "$(json completed env-1)"
 
 # 8) 多行 JSON 仍能读到 status
 PRETTY="$TMP/pretty.json"

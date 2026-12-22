@@ -54,15 +54,57 @@ if command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --is-inside-work-t
 fi
 
 if [ -n "$CHECK" ] && [ "$dirty" -eq 1 ]; then
-  RC=0
-  OUT="$(bash "$CHECK" 2>&1)" || RC=$?
-  if [ "$RC" -eq 1 ]; then
-    emit_followup "增量门禁（agency check）发现违规，不能就这么结束。请先修复以下问题，再重新运行 agency check 确认清零：
+  CHECK_FINGERPRINT="$(
+    {
+      git -C "$ROOT" diff --binary HEAD 2>/dev/null || git -C "$ROOT" diff --binary
+      git -C "$ROOT" ls-files --others --exclude-standard -z 2>/dev/null |
+        while IFS= read -r -d '' rel; do
+          [ -f "$ROOT/$rel" ] || continue
+          printf 'UNTRACKED:%s\n' "$rel"
+          cksum "$ROOT/$rel"
+        done
+    } | cksum | awk '{print $1 ":" $2}'
+  )"
+  ROOT_KEY="$(printf '%s' "$ROOT" | cksum | awk '{print $1}')"
+  CACHE_DIR="\${TMPDIR:-/tmp}/agency-stop-check"
+  mkdir -p "$CACHE_DIR"
+  CACHE_FILE="$CACHE_DIR/$ROOT_KEY"
+  if [ -f "$CACHE_FILE" ] && [ "$(cat "$CACHE_FILE" 2>/dev/null)" = "$CHECK_FINGERPRINT" ]; then
+    echo "[agency-stop] 当前工作区状态已通过增量门禁，跳过重复扫描。" >&2
+  else
+    LOCK_DIR="$CACHE_DIR/$ROOT_KEY.lock"
+    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+      LOCK_PID="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+      if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
+        emit_followup "当前项目的 agency check 已有另一个 Stop Hook 正在执行。请等待该检查完成，不要并行重复扫描。"
+        exit 0
+      fi
+      rm -rf "$LOCK_DIR"
+      if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+        emit_followup "当前项目的 agency check 正在启动，暂时无法取得检查锁。请稍后重试。"
+        exit 0
+      fi
+    fi
+    printf '%s\n' "$$" > "$LOCK_DIR/pid"
+    trap 'rm -rf "$LOCK_DIR" 2>/dev/null || true' EXIT HUP INT TERM
+    echo "[agency-stop] 开始增量门禁；相同工作区状态通过后会缓存结果，避免重复扫描。" >&2
+    RC=0
+    OUT="$(bash "$CHECK" 2>&1)" || RC=$?
+    if [ "$RC" -eq 0 ]; then
+      printf '%s' "$CHECK_FINGERPRINT" > "$CACHE_FILE"
+    elif [ "$RC" -eq 1 ]; then
+      emit_followup "增量门禁（agency check）发现违规，不能就这么结束。请先修复以下问题，再重新运行 agency check 确认清零：
 
 $OUT
 
 若确认是误报，把该行写进 agency-check.conf 关闭对应检查，或说明理由后重跑。"
-    exit 0
+      exit 0
+    else
+      emit_followup "增量门禁执行异常（退出码 $RC），检查未能完成。请查看以下诊断并重跑：
+
+$OUT"
+      exit 0
+    fi
   fi
 fi
 

@@ -1,7 +1,7 @@
 # AI Development Agency
 
 > 面向企业软件研发的 AI 虚拟研发团队规范库。  
-> 当前版本：**v2.12.0**
+> 当前版本：**v2.12.1**
 
 AI Development Agency 不自建模型运行时或独立编排服务，而是把研发岗位、技术规则、工作流程和项目背景整理成结构化规范，供 **Cursor、Codex、Reasonix、DeepSeek Harness** 等 AI Coding 工具共同使用。Cursor 项目可额外安装原生 Subagents 配置，由 Cursor Runtime 执行并行任务；其他工具继续按各自能力运行。
 
