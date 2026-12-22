@@ -24,7 +24,7 @@ ROUTER_END="<!-- agency-router:end -->"
 PIN_BEGIN="<!-- agency-pin:begin -->"
 PIN_END="<!-- agency-pin:end -->"
 
-usage() { sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # ---------- 基础工具（bash 3.2）----------
 
