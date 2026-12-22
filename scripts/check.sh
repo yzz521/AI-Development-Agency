@@ -812,6 +812,6 @@ COLLECT_SEC=$((COLLECT_END - COLLECT_START))
 FILTER_SEC=$((FILTER_START - COLLECT_END))
 SCAN_SEC=$((SCAN_END - FILTER_START))
 
-echo "agency-check: mode=$MODE result=$([ "$FAIL_N" -eq 0 ] && echo PASS || echo FAIL) hits=$FAIL_N checks=$ENABLED_IDS\${HIT_IDS:+ hit_ids=$HIT_IDS}\${BASE:+ base=$BASE} raw_lines=$RAW_LINES scanned_lines=$FILTERED_LINES files=$FILTERED_FILES collect_s=\${COLLECT_SEC} filter_s=\${FILTER_SEC} scan_s=\${SCAN_SEC} total_s=\${TOTAL_SEC}"
+echo "agency-check: mode=$MODE result=$([ "$FAIL_N" -eq 0 ] && echo PASS || echo FAIL) hits=$FAIL_N checks=$ENABLED_IDS${HIT_IDS:+ hit_ids=$HIT_IDS}${BASE:+ base=$BASE} raw_lines=$RAW_LINES scanned_lines=$FILTERED_LINES files=$FILTERED_FILES collect_s=${COLLECT_SEC} filter_s=${FILTER_SEC} scan_s=${SCAN_SEC} total_s=${TOTAL_SEC}"
 
 [ "$FAIL_N" -eq 0 ]

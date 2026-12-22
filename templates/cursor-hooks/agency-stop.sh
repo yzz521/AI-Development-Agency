@@ -66,7 +66,7 @@ if [ -n "$CHECK" ] && [ "$dirty" -eq 1 ]; then
     } | cksum | awk '{print $1 ":" $2}'
   )"
   ROOT_KEY="$(printf '%s' "$ROOT" | cksum | awk '{print $1}')"
-  CACHE_DIR="\${TMPDIR:-/tmp}/agency-stop-check"
+  CACHE_DIR="${TMPDIR:-/tmp}/agency-stop-check"
   mkdir -p "$CACHE_DIR"
   CACHE_FILE="$CACHE_DIR/$ROOT_KEY"
   if [ -f "$CACHE_FILE" ] && [ "$(cat "$CACHE_FILE" 2>/dev/null)" = "$CHECK_FINGERPRINT" ]; then
