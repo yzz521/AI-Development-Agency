@@ -127,7 +127,6 @@ sync_tmp="$(mktemp -d)"
 sync_project="$sync_tmp/sync-project"
 mkdir -p "$sync_project/.ai" "$sync_project/.agents/skills/agency-route" "$sync_project/.cursor/agents"
 if ln -s "$ROOT" "$sync_project/.ai/agency" 2>/dev/null && [ -L "$sync_project/.ai/agency" ]; then
-  ln -s "$ROOT" "$sync_project/.ai/agency"
   printf '# sync demo\n技术栈：Java Spring Boot\n' > "$sync_project/AGENTS.md"
   printf 'local agency-route skill\n' > "$sync_project/.agents/skills/agency-route/SKILL.md"
   printf 'custom backend role\n' > "$sync_project/.cursor/agents/backend-implementer.md"
