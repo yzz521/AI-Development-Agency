@@ -7,6 +7,7 @@
 #   agency route --install [项目目录] [--stack java,vue,...]
 #   agency route --refresh-docs
 #   agency route --check-generated
+#   agency route --supplement [项目目录]
 #
 # 设计：
 #   用户不必记本命令。提示词自动路由靠 AGENTS.md / Cursor rule / 技能。
@@ -23,7 +24,7 @@ ROUTER_END="<!-- agency-router:end -->"
 PIN_BEGIN="<!-- agency-pin:begin -->"
 PIN_END="<!-- agency-pin:end -->"
 
-usage() { sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # ---------- 基础工具（bash 3.2）----------
 
@@ -670,6 +671,97 @@ cmd_install() {
   echo "技术栈: ${stack:-未检测，已写入全量摘要}"
 }
 
+# Add newly introduced resources without refreshing existing project copies.
+# The generated Agency sections are refreshed as a single managed unit so new
+# routes/rules become visible; project prose and existing Skills/Agents remain untouched.
+cmd_supplement() {
+  local dir="$1" stack_override="$2"
+  [ -d "$dir" ] || { echo "项目目录不存在: $dir" >&2; exit 1; }
+  [ "$dir" != "$AGENCY_ROOT" ] || { echo "不能对 Agency 仓库自身执行 agency sync" >&2; exit 1; }
+  [ -f "$TABLE" ] || { echo "缺少路由表: $TABLE" >&2; exit 1; }
+  [ -f "$dir/AGENTS.md" ] || {
+    echo "项目尚未初始化（缺少 AGENTS.md），请先执行 agency init ." >&2
+    return 1
+  }
+
+  local link_path="$dir/.ai/agency" link_real
+  if [ ! -L "$link_path" ] || [ ! -d "$link_path" ]; then
+    echo "项目 Agency 链接不存在或无效，请先执行 agency init ." >&2
+    return 1
+  fi
+  link_real="$(cd "$link_path" 2>/dev/null && pwd -P)" || {
+    echo "项目 Agency 链接无法解析，请先执行 agency init ." >&2
+    return 1
+  }
+  if [ "$link_real" != "$(cd "$AGENCY_ROOT" && pwd -P)" ]; then
+    echo "项目 .ai/agency 指向的不是当前 Agency 仓库，请先执行 agency init ." >&2
+    return 1
+  fi
+
+  local stack="$stack_override"
+  [ -z "$stack" ] && stack="$(detect_stack "$dir")"
+  local stacks_for_summary="$stack"
+  [ -n "$stacks_for_summary" ] || stacks_for_summary="java,vue,react,python,sql,sqlserver,mysql,postgresql,sqlite,ai,healthcare,any"
+
+  local snippet pin
+  snippet="$(mktemp)"
+  pin="$(mktemp)"
+  render_router_markdown "$stacks_for_summary" > "$snippet"
+  render_pin_markdown > "$pin"
+
+  upsert_pin_at_head "$dir/AGENTS.md" "$pin"
+  upsert_marked_section "$dir/AGENTS.md" "$snippet"
+  echo "✓ 补充 $dir/AGENTS.md 中的 Agency 路由与固定规则区块"
+
+  # Refresh only the recognizable Agency-generated Cursor router file.
+  # Preserve symlinks and files that do not identify as Agency-owned.
+  local cursor_dir="$dir/.cursor" cursor_rules="$dir/.cursor/rules"
+  local cursor_mdc="$dir/.cursor/rules/agency-router.mdc" cursor_tmp
+  if [ -L "$cursor_dir" ] || { [ -e "$cursor_dir" ] && [ ! -d "$cursor_dir" ]; }; then
+    echo "↷ 保留 .cursor 路径符号链接或非目录资源，不写入 Cursor 配置"
+  else
+    if [ -L "$cursor_rules" ] || { [ -e "$cursor_rules" ] && [ ! -d "$cursor_rules" ]; }; then
+      echo "↷ 保留 .cursor/rules 路径符号链接或非目录资源"
+    else
+      mkdir -p "$cursor_rules"
+      if [ -L "$cursor_mdc" ]; then
+        echo "↷ 保留用户符号链接: .cursor/rules/agency-router.mdc"
+      elif [ ! -e "$cursor_mdc" ] || { grep -q '^description: Agency 规范路由' "$cursor_mdc" && grep -q '^alwaysApply: true' "$cursor_mdc"; }; then
+        cursor_tmp="$(mktemp "$cursor_rules/.agency-router.XXXXXX")"
+        render_cursor_mdc "$stacks_for_summary" > "$cursor_tmp"
+        mv "$cursor_tmp" "$cursor_mdc"
+        echo "✓ 补充/刷新 Agency Cursor 路由规则"
+      else
+        echo "↷ 保留非 Agency 管理的 .cursor/rules/agency-router.mdc"
+      fi
+    fi
+    agency_install_missing_cursor_agents "$AGENCY_ROOT/.cursor/agents" "$cursor_dir/agents"
+  fi
+
+  local skills_parent="$dir/.agents" skills_dir="$dir/.agents/skills"
+  if [ -L "$skills_parent" ] || { [ -e "$skills_parent" ] && [ ! -d "$skills_parent" ]; } \
+    || [ -L "$skills_dir" ] || { [ -e "$skills_dir" ] && [ ! -d "$skills_dir" ]; }; then
+    echo "↷ 保留 .agents/skills 路径符号链接或非目录资源，不写入 Skills"
+  else
+    mkdir -p "$skills_dir"
+    local sk name
+    for sk in "$AGENCY_ROOT"/skills/*/; do
+      [ -d "$sk" ] || continue
+      name="${sk%/}"; name="${name##*/}"
+      agency_install_missing_dir "$sk" "$skills_dir/$name" "Skill $name"
+    done
+  fi
+
+  if [ -f "$SCRIPT_DIR/memory.sh" ] && [ ! -f "$dir/.ai/memory/WORKSPACE_MEMORY.md" ] \
+    && [ ! -L "$dir/.ai/memory" ] && { [ ! -e "$dir/.ai/memory" ] || [ -d "$dir/.ai/memory" ]; }; then
+    bash "$SCRIPT_DIR/memory.sh" init "$dir"
+  fi
+
+  rm -f "$snippet" "$pin"
+  echo "完成：增量补充已完成；已有 Skill / Cursor Agent 未覆盖，门禁未安装。"
+  echo "技术栈: ${stack:-未检测，已写入全量摘要}"
+}
+
 extract_marked_section() {
   local file="$1" begin="$2" end="$3"
   awk -v begin="$begin" -v end="$end" '
@@ -783,6 +875,7 @@ while [ $# -gt 0 ]; do
         shift
       fi
       ;;
+    --supplement) MODE="supplement"; if [ -n "${2:-}" ] && [ "${2#--}" = "$2" ]; then INSTALL_DIR="$2"; shift 2; else shift; fi;;
     --refresh-docs) MODE="refresh"; shift;;
     --check-generated) MODE="check-generated"; shift;;
     *)
@@ -802,6 +895,11 @@ case "$MODE" in
     [ -z "$INSTALL_DIR" ] && INSTALL_DIR="$DIR"
     INSTALL_DIR="$(cd "$INSTALL_DIR" 2>/dev/null && pwd)" || { echo "目录不存在: $INSTALL_DIR" >&2; exit 1; }
     cmd_install "$INSTALL_DIR" "$STACK"
+    ;;
+  supplement)
+    [ -z "$INSTALL_DIR" ] && INSTALL_DIR="$DIR"
+    INSTALL_DIR="$(cd "$INSTALL_DIR" 2>/dev/null && pwd)" || { echo "目录不存在: $INSTALL_DIR" >&2; exit 1; }
+    cmd_supplement "$INSTALL_DIR" "$STACK"
     ;;
   refresh)
     cmd_refresh_docs

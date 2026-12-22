@@ -8,6 +8,7 @@
 #   agency doctor [dir]            同上（原 agency check 别名已让给门禁）
 #   agency check [dir]             增量规范门禁（只卡 diff；--install 写入 hook/CI）
 #   agency init [dir] [--with-gate]  初始化接入（软链+AGENTS.md+全部技能）；--with-gate 连门禁一起装
+#   agency sync [dir]                 增量补充新增资源，不覆盖已存在的 Skill / Agent
 #   agency list [agents|rules|workflows|context]   列出分类内容
 #   agency use <agent> [--raw]     组装并打印某 Agent 的完整使用块（可选；提示词会自动路由）
 #   agency route [--task|--files|--dir]   查看本次任务命中的规范摘要（可选检查器）
@@ -42,7 +43,7 @@ SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 AGENCY_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 usage() {
-  sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,32p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 version_of() {
@@ -58,6 +59,12 @@ cmd_version() {
 
 cmd_status() {
   "$SCRIPT_DIR/doctor.sh" "${1:-$(pwd)}"
+}
+
+cmd_sync() {
+  local dir="${1:-$(pwd)}"
+  [ "$#" -le 1 ] || { echo "用法: agency sync [项目目录]" >&2; return 2; }
+  "$SCRIPT_DIR/route.sh" --supplement "$dir"
 }
 
 cmd_init() {
@@ -176,6 +183,7 @@ case "$cmd" in
   status|doctor)         cmd_status "${1:-}";;
   check|gate)            cmd_check "$@";;
   init)                  cmd_init "$@";;
+  sync)                  cmd_sync "$@";;
   list|ls)               cmd_list "${1:-}";;
   use)                   cmd_use "${1:-}" "${2:-}";;
   route)                 cmd_route "$@";;

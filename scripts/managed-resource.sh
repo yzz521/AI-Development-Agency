@@ -83,3 +83,67 @@ agency_sync_managed_dir() {
   echo "✗ 替换 Agency 资源失败: $label" >&2
   return 1
 }
+
+# Install a directory only when the destination does not exist.
+# Unlike agency_sync_managed_dir, this never refreshes an existing installation.
+agency_install_missing_dir() {
+  local source="$1" target="$2" label="${3:-managed resource}"
+  local parent base temp actual
+
+  [ -d "$source" ] || { echo "✗ Agency source directory missing: $source" >&2; return 1; }
+
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    echo "↷ 保留已存在资源（增量模式不更新）: $label -> $target"
+    return 0
+  fi
+
+  parent="$(dirname "$target")"
+  base="$(basename "$target")"
+  mkdir -p "$parent"
+  temp="$(mktemp -d "$parent/.${base}.agency-new.XXXXXX")"
+  if ! cp -R "$source/." "$temp/"; then
+    rm -rf "$temp"
+    echo "✗ 复制新增 Agency 资源失败: $label" >&2
+    return 1
+  fi
+
+  actual="$(agency_resource_fingerprint "$temp")"
+  printf 'fingerprint=%s\nsource=AI-Development-Agency\n' "$actual" > "$temp/.agency-managed"
+  if mv "$temp" "$target"; then
+    echo "✓ 补装新增 Agency 资源: $label"
+    return 0
+  fi
+
+  rm -rf "$temp"
+  echo "✗ 安装新增 Agency 资源失败: $target" >&2
+  return 1
+}
+
+# Install only missing Cursor agent definitions. Existing managed and user-owned
+# files are both left untouched in additive mode.
+agency_install_missing_cursor_agents() {
+  local source_dir="$1" target_dir="$2"
+  local source_file target_file name
+  [ -d "$source_dir" ] || return 0
+  if [ -L "$target_dir" ]; then
+    echo "⚠ 保留 Cursor Agent 目录符号链接（不写入）: $target_dir"
+    return 0
+  fi
+  if [ -e "$target_dir" ] && [ ! -d "$target_dir" ]; then
+    echo "⚠ 保留同名非目录资源（不写入）: $target_dir"
+    return 0
+  fi
+  mkdir -p "$target_dir"
+
+  for source_file in "$source_dir"/*.md; do
+    [ -f "$source_file" ] || continue
+    name="$(basename "$source_file")"
+    target_file="$target_dir/$name"
+    if [ -e "$target_file" ] || [ -L "$target_file" ]; then
+      echo "↷ 保留已存在 Cursor Agent（增量模式不更新）: .cursor/agents/$name"
+      continue
+    fi
+    cp "$source_file" "$target_file"
+    echo "✓ 补装新增 Cursor Agent: .cursor/agents/$name"
+  done
+}

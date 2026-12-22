@@ -35,4 +35,32 @@ cp "$SRC/SKILL.md" "$LEGACY/SKILL.md"
 agency_sync_managed_dir "$SRC" "$LEGACY" "legacy skill" >/dev/null
 [ -f "$LEGACY/.agency-managed" ] || { echo "FAIL: identical legacy copy was not adopted" >&2; exit 1; }
 
+
+# Additive mode installs a new resource once and never refreshes an existing target.
+NEW_SRC="$TMP/new source"
+NEW_TARGET="$TMP/project/.agents/skills/new-skill"
+mkdir -p "$NEW_SRC"
+printf 'new version one\n' > "$NEW_SRC/SKILL.md"
+agency_install_missing_dir "$NEW_SRC" "$NEW_TARGET" "new skill" >/dev/null
+grep -q 'new version one' "$NEW_TARGET/SKILL.md" || { echo "FAIL: additive install missing initial content" >&2; exit 1; }
+printf 'new version two\n' > "$NEW_SRC/SKILL.md"
+printf 'local edit\n' >> "$NEW_TARGET/SKILL.md"
+agency_install_missing_dir "$NEW_SRC" "$NEW_TARGET" "new skill" >/dev/null
+grep -q 'new version one' "$NEW_TARGET/SKILL.md" || { echo "FAIL: additive mode refreshed an existing resource" >&2; exit 1; }
+grep -q 'local edit' "$NEW_TARGET/SKILL.md" || { echo "FAIL: additive mode overwrote a local edit" >&2; exit 1; }
+
+# Cursor agent additive mode installs new role files while preserving same-name files.
+AGENT_SRC="$TMP/agent source"
+AGENT_TARGET="$TMP/project/.cursor/agents"
+mkdir -p "$AGENT_SRC" "$AGENT_TARGET"
+printf 'user custom agent\n' > "$AGENT_TARGET/custom.md"
+printf 'agency agent v1\n' > "$AGENT_SRC/new-agent.md"
+printf 'central v1\n' > "$AGENT_SRC/custom.md"
+agency_install_missing_cursor_agents "$AGENT_SRC" "$AGENT_TARGET" >/dev/null
+grep -q 'agency agent v1' "$AGENT_TARGET/new-agent.md" || { echo "FAIL: missing Cursor agent was not installed" >&2; exit 1; }
+grep -q 'user custom agent' "$AGENT_TARGET/custom.md" || { echo "FAIL: custom Cursor agent was overwritten" >&2; exit 1; }
+printf 'agency agent v2\n' > "$AGENT_SRC/new-agent.md"
+agency_install_missing_cursor_agents "$AGENT_SRC" "$AGENT_TARGET" >/dev/null
+grep -q 'agency agent v1' "$AGENT_TARGET/new-agent.md" || { echo "FAIL: existing Cursor agent was refreshed in additive mode" >&2; exit 1; }
+
 echo "managed-resource-selftest OK"

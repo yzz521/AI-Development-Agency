@@ -41,6 +41,13 @@ expect_feedback() {
     fail "$1: expected feedback nudge, got: $out"
   fi
 }
+expect_check_error() {
+  local out
+  out="$(stop "$2")"
+  if ! printf '%s' "$out" | grep -q '增量门禁执行异常'; then
+    fail "$1: expected check execution diagnostic, got: $out"
+  fi
+}
 
 expect_check() {
   local out
@@ -99,13 +106,17 @@ expect_feedback "recent commit skips check" "$(json completed recent-1)"
 # 6) 再次改动且门禁 FAIL：只拽去修，不写反馈追问标记
 printf 'c\n' >> "$PROJ/a.txt"
 expect_check "check fail priority" "$(json completed gate)"
-cat > "$PROJ/.agency-check/check.sh" <<'EOF'
+cat > "$PROJ/.agency-check/check.sh" <<EOF
 #!/bin/bash
+echo run >> "$TMP/check-count"
 echo "result=PASS"
 exit 0
 EOF
 chmod +x "$PROJ/.agency-check/check.sh"
 expect_feedback "check pass still asks once" "$(json completed gate)"
+# Same worktree fingerprint must reuse the previous PASS rather than execute the gate again.
+expect_feedback "same worktree reuses successful check" "$(json completed gate-repeat)"
+[ "$(wc -l < "$TMP/check-count" | tr -d ' ')" = "1" ] || fail "successful check was repeated for an unchanged worktree"
 
 # 7) 门禁环境错误不挡住反馈自检
 cat > "$PROJ/.agency-check/check.sh" <<'EOF'
@@ -114,7 +125,7 @@ echo "usage error" >&2
 exit 2
 EOF
 chmod +x "$PROJ/.agency-check/check.sh"
-expect_feedback "check env error" "$(json completed env-1)"
+expect_check_error "check env error" "$(json completed env-1)"
 
 # 8) 多行 JSON 仍能读到 status
 PRETTY="$TMP/pretty.json"
