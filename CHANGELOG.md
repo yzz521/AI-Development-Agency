@@ -9,6 +9,8 @@
 - Cursor Stop Hook 按工作区内容指纹缓存成功结果，并用项目级锁避免并发重复扫描；失败与异常不缓存，过期锁可恢复。
 - Windows 无法创建原生软链接时，跳过依赖该能力的 `agency sync` 集成测试；Unix CI 仍执行完整测试。
 - 补充 Stop Hook 异常退出码回归测试。
+- 新增 Git 可执行权限检查，确保 CLI 入口脚本与 Git Hook 模板的 100755 模式不会在提交 / 合并时丢失；将 check.sh、feedback.sh、route.sh 恢复为可执行。
+- 修复 Stop Hook 自测中异常门禁状态污染后续多行 JSON 用例的问题。
 
 ## v2.12.0（2026-12-22）
 
