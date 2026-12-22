@@ -273,6 +273,13 @@ else
   cat /tmp/agency-git-hook-selftest.log >&2 || true
 fi
 
+if bash scripts/git-mode-check.sh >/tmp/agency-git-mode-check.log 2>&1; then
+  ok "git executable mode check"
+else
+  fail "git executable mode check 失败（见 /tmp/agency-git-mode-check.log）"
+  cat /tmp/agency-git-mode-check.log >&2 || true
+fi
+
 if bash scripts/memory-selftest.sh >/tmp/agency-memory-selftest.log 2>&1; then
   ok "memory-selftest"
 else

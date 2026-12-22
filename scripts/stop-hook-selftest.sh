@@ -127,6 +127,9 @@ EOF
 chmod +x "$PROJ/.agency-check/check.sh"
 expect_check_error "check env error" "$(json completed env-1)"
 
+# 后续用例不再测试门禁异常，移除故障门禁，避免污染反馈回执场景。
+rm -f "$PROJ/.agency-check/check.sh"
+
 # 8) 多行 JSON 仍能读到 status
 PRETTY="$TMP/pretty.json"
 cat > "$PRETTY" <<'EOF'
