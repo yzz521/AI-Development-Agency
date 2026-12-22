@@ -1,0 +1,37 @@
+# Agency 规范路由表（单一真相）
+# 格式: type|id|pattern|agents|rules|workflow|risk|stack|hint
+# type: always=每次注入; file=匹配路径; keyword=匹配任务文本
+# pattern: file 为逗号分隔 glob（对路径或 basename）；keyword 为逗号分隔子串（大小写不敏感）
+# agents/rules: 逗号分隔；rules 为规范库相对路径。空字段允许。
+# workflow: 单个路径；多条冲突时升到 workflows/feature-development.md
+# risk: L1/L2/L3，输出取匹配中最高
+# stack: java|vue|react|python|sql|sqlserver|mysql|postgresql|sqlite|ai|healthcare|any；install 按项目裁剪摘要
+# hint: 摘要读不到时的一行压缩，禁止含竖线 |
+#
+always|core|||rules/global.md,rules/minimalism.md,rules/security.md,rules/communication.md|||any|先理解再改；最小变更；表达直接清楚；先结论后依据；密钥不进代码；输入不可信；SQL 参数化
+file|java|*.java,*.kt|java-developer|rules/java.md|workflows/backend-development.md|L2|java|Controller 收完整 DTO；禁业务 PathVariable；禁 Map；禁魔法值
+file|spring-boot|application*.yml,application*.yaml,application*.properties,*ConfigurationProperties.java|java-developer|rules/backend/java/spring-boot-configuration.md|workflows/backend-development.md|L2|java|YAML kebab-case；Duration；Mock 默认关闭；示例前缀 app
+file|vue|*.vue|vue-developer|rules/vue.md|workflows/frontend-development.md|L2|vue|跟随项目 Vue 写法；禁 any；异步四态；复用项目已有组件与 UI 库
+file|react|*.tsx,*.jsx|react-developer|rules/react.md|workflows/frontend-development.md|L2|react|TypeScript；明确类型；复用既有状态管理与组件库
+file|python|*.py|python-developer|rules/python.md|workflows/backend-development.md|L2|python|类型明确；外部调用要超时重试；密钥见常驻红线
+file|sql|*.sql,*Mapper.xml,*mapper.xml|sql-developer|rules/database/sql-general.md|workflows/database-change.md|L2|sql|通用参数化、明确字段、确定分页；不猜测数据库方言
+file|sqlserver|*.sql,*Mapper.xml,*mapper.xml|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|SQL Server 专用：Query Store、锁、执行计划和版本化迁移
+keyword|java-task|spring boot,springboot,mybatis,controller,dto|java-developer|rules/java.md|workflows/backend-development.md|L2|java|Controller 收完整 DTO；禁业务 PathVariable；禁 Map；禁魔法值
+keyword|vue-task|vue,pinia,element plus,script setup|vue-developer|rules/vue.md|workflows/frontend-development.md|L2|vue|跟随项目 Vue 写法；禁 any；异步四态
+keyword|react-task|react,hooks,tsx|react-developer|rules/react.md|workflows/frontend-development.md|L2|react|TypeScript；明确类型；复用既有方案
+keyword|ui-ux|ui/ux,ui/ux设计,ui设计,ux设计,ui 设计,ux 设计,界面,页面设计,页面交互,页面布局,交互,动效,视觉优化,体验优化,可用性,无障碍,设计评审,信息架构|ui-designer,ux-designer,design-reviewer|rules/ui-ux-design.md|workflows/frontend-development.md|L2|any|按场景选择交互、视觉、无障碍和认知原则；不机械套用技术
+keyword|python-task|python,fastapi,django,pytest|python-developer|rules/python.md|workflows/backend-development.md|L2|python|类型明确；外部调用要超时重试
+keyword|sql-task|sql server,sqlserver,t-sql,tsql,存储过程,query store|sqlserver-dba|rules/sqlserver.md|workflows/database-change.md|L3|sqlserver|SQL Server 专用规则；检查执行计划、锁、事务与迁移
+keyword|sql-general-task|SQL,SQL 查询,SQL 语句,Mapper SQL,数据库查询|sql-developer|rules/database/sql-general.md|workflows/database-change.md|L2|any|通用 SQL 安全、分页、写操作边界与方言确认
+keyword|ai-task|RAG,OCR,embedding,LLM,prompt,向量检索,重排序|ai-engineer,rag-engineer|rules/ai.md|workflows/ai-feature-development.md|L2|ai|模型输出不是事实；医疗链路加读 healthcare
+keyword|healthcare|医保,DRG,DIP,病组,病案,审核规则,医疗数据,患者,诊疗|medical-insurance-reviewer,healthcare-domain-expert|rules/healthcare.md|workflows/feature-development.md|L3|healthcare|规则可追溯；区分命中/无法判断；AI 建议不等于审核结论；日志禁敏感字段
+keyword|perf|性能,慢查询,吞吐,执行计划,profiler,优化延迟|sqlserver-performance|rules/performance.md|||any|先测量再改；禁止凭感觉优化
+keyword|sec-review|安全审查,漏洞,cve,blocker|security-reviewer|rules/security.md|||any|安全问题按 Blocker/High/Medium/Low 分级
+keyword|bug|bug,修复,报错,回归,npe,exception|||workflows/bug-fixing.md|L1|any|修根因；grep 所有调用方
+keyword|git|git,commit,分支,pull request,约定式提交,conventional commit,hotfix,语义化版本,commitlint,提交信息,直推 main||rules/git.md||L1|any|约定式提交；独立分支+PR；禁直推主干；模型以项目 AGENTS.md 为准
+keyword|architecture|架构设计,模块边界,依赖方向,DDD,领域建模,洁净架构,设计模式|software-architect|rules/architecture.md|workflows/feature-development.md|L2|any|识别业务边界、数据所有权和依赖方向；仅在复杂度成立时采用架构模式
+keyword|api-governance|OpenAPI,API契约,接口幂等,幂等键,统一错误码,接口版本,游标分页,ETag,SSE,Webhook|api-designer,api-tester|rules/api.md|workflows/backend-development.md|L2|any|先定义契约；写操作幂等；错误码稳定；分页和版本兼容明确
+keyword|cache-concurrency|缓存,cache,缓存穿透,缓存击穿,缓存雪崩,布隆过滤器,限流,令牌桶,滑动窗口,分布式锁,背压,削峰,多级缓存,并发控制|java-developer,sqlserver-performance,software-architect|rules/caching-concurrency.md,rules/performance.md|workflows/backend-development.md|L2|any|缓存一致性先行；锁定义租约与 fencing；队列有界并具备背压
+keyword|reliability|熔断,服务降级,指数退避,重试策略,全链路超时,舱壁,死信队列,优雅停机,健康检查,就绪探针,故障转移|software-architect,java-developer,python-developer|rules/reliability.md|workflows/backend-development.md|L2|any|外部调用有 deadline；重试分类且有预算；故障隔离和恢复可验证
+keyword|testing|单元测试,集成测试,端到端测试,E2E,契约测试,模糊测试,Fuzzing,压力测试,负载测试,回归测试|qa-engineer,api-tester|rules/testing.md|workflows/feature-development.md|L2|any|按风险设计测试；覆盖边界、回归、契约及容量场景
+keyword|observability|可观测性,结构化日志,TraceID,链路追踪,黄金四指标,SLO,错误预算,告警收敛,火焰图,内存快照,审计日志|software-architect,qa-engineer,security-reviewer|rules/observability.md|workflows/release.md|L2|any|日志、指标、追踪分层；审计独立保护；告警可行动；SLO 可验证
