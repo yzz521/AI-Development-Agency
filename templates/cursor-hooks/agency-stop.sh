@@ -69,8 +69,15 @@ if [ -n "$CHECK" ] && [ "$dirty" -eq 1 ]; then
   CACHE_DIR="${TMPDIR:-/tmp}/agency-stop-check"
   mkdir -p "$CACHE_DIR"
   CACHE_FILE="$CACHE_DIR/$ROOT_KEY"
+  FAIL_CACHE_FILE="$CACHE_DIR/$ROOT_KEY.fail"
   if [ -f "$CACHE_FILE" ] && [ "$(cat "$CACHE_FILE" 2>/dev/null)" = "$CHECK_FINGERPRINT" ]; then
     echo "[agency-stop] 当前工作区状态已通过增量门禁，跳过重复扫描。" >&2
+  elif [ -f "$FAIL_CACHE_FILE" ] && [ "$(cat "$FAIL_CACHE_FILE" 2>/dev/null)" = "$CHECK_FINGERPRINT" ]; then
+    # 同一份代码快照已经检查失败；Agent 尚未改变工作区时，不再重复启动昂贵扫描。
+    # 首轮 followup 已包含具体 FAIL 行，后续只提醒基于已有结果修复。
+    echo "[agency-stop] 当前工作区状态此前已检查失败，跳过相同快照的重复扫描。" >&2
+    emit_followup "当前工作区与上一轮门禁失败时完全相同，之前报告的违规尚未通过代码变更解决。请根据上一轮列出的 FAIL 项修复代码；不要重复运行相同检查，也不要通过关闭规则绕过门禁。"
+    exit 0
   else
     LOCK_DIR="$CACHE_DIR/$ROOT_KEY.lock"
     if ! mkdir "$LOCK_DIR" 2>/dev/null; then
@@ -92,7 +99,11 @@ if [ -n "$CHECK" ] && [ "$dirty" -eq 1 ]; then
     OUT="$(bash "$CHECK" 2>&1)" || RC=$?
     if [ "$RC" -eq 0 ]; then
       printf '%s' "$CHECK_FINGERPRINT" > "$CACHE_FILE"
+      rm -f "$FAIL_CACHE_FILE"
     elif [ "$RC" -eq 1 ]; then
+      # 缓存失败快照而非失败内容：不把源代码片段长期写入临时目录。
+      # 工作区指纹变化后会自动重新扫描；相同指纹则复用上一轮已发送给 Agent 的 FAIL 结果。
+      printf '%s' "$CHECK_FINGERPRINT" > "$FAIL_CACHE_FILE"
       emit_followup "增量门禁（agency check）发现违规，不能就这么结束。请先修复以下问题，再重新运行 agency check 确认清零：
 
 $OUT
