@@ -109,14 +109,26 @@ expect_check "check fail priority" "$(json completed gate)"
 cat > "$PROJ/.agency-check/check.sh" <<EOF
 #!/bin/bash
 echo run >> "$TMP/check-count"
+echo "result=FAIL"
+echo "FAIL demo-rule  a.txt:2  test finding"
+exit 1
+EOF
+chmod +x "$PROJ/.agency-check/check.sh"
+expect_check "first check failure" "$(json completed gate-fail-1)"
+expect_check "same failed snapshot reuses result" "$(json completed gate-fail-2)"
+[ "$(wc -l < "$TMP/check-count" | tr -d ' ')" = "1" ] || fail "failed check was repeated for an unchanged worktree"
+
+cat > "$PROJ/.agency-check/check.sh" <<EOF
+#!/bin/bash
+echo run >> "$TMP/check-count"
 echo "result=PASS"
 exit 0
 EOF
 chmod +x "$PROJ/.agency-check/check.sh"
-expect_feedback "check pass still asks once" "$(json completed gate)"
+expect_feedback "changed worktree reruns and passes" "$(json completed gate-pass)"
 # Same worktree fingerprint must reuse the previous PASS rather than execute the gate again.
 expect_feedback "same worktree reuses successful check" "$(json completed gate-repeat)"
-[ "$(wc -l < "$TMP/check-count" | tr -d ' ')" = "1" ] || fail "successful check was repeated for an unchanged worktree"
+[ "$(wc -l < "$TMP/check-count" | tr -d ' ')" = "2" ] || fail "check was repeated for an unchanged worktree after PASS"
 
 # 7) 门禁环境错误不挡住反馈自检
 cat > "$PROJ/.agency-check/check.sh" <<'EOF'
