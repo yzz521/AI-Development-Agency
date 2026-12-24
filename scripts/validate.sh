@@ -294,6 +294,14 @@ else
   cat /tmp/agency-stop-hook-selftest.log >&2 || true
 fi
 
+# Scanner benchmark smoke test: keep the reproducible performance harness executable.
+if AGENCY_BENCH_FILE_COUNTS="3" AGENCY_BENCH_LINES=10 bash scripts/check-benchmark.sh >/tmp/agency-check-benchmark.log 2>&1; then
+  ok "check-benchmark smoke test"
+else
+  fail "check-benchmark 失败（见 /tmp/agency-check-benchmark.log）"
+  cat /tmp/agency-check-benchmark.log >&2 || true
+fi
+
 grep -q 'agency-feedback: checked=yes recorded=' AGENTS.md \
   && grep -q 'agency-feedback: checked=yes recorded=' scripts/route.sh \
   && grep -q 'agency-feedback: checked=yes recorded=' templates/project-AGENTS.md \

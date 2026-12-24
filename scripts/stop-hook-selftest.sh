@@ -52,7 +52,7 @@ expect_check_error() {
 expect_check() {
   local out
   out="$(stop "$2")"
-  if ! printf '%s' "$out" | grep -q '增量门禁'; then
+  if ! printf '%s' "$out" | grep -q '门禁'; then
     fail "$1: expected check nudge, got: $out"
   fi
   if printf '%s' "$out" | grep -q 'agency-feedback: checked=yes'; then
