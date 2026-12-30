@@ -1,5 +1,5 @@
 # agent|capability|readonly|write_policy
-backend-implementer|implementer|false|dedicated-worktree-for-parallel-writes
-frontend-implementer|implementer|false|dedicated-worktree-for-parallel-writes
+backend-implementer|implementer|false|shared-workspace-default-with-parent-managed-worktree-exception
+frontend-implementer|implementer|false|shared-workspace-default-with-parent-managed-worktree-exception
 qa-reviewer|reviewer|true|read-only-runtime
 code-reviewer|reviewer|true|read-only-runtime
