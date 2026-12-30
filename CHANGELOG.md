@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.12.2（2026-12-30）
+
+**多 Agent 工作区策略校验一致性修复（PATCH）**
+
+- 将实现 Agent 的能力清单从“并行写入必须专用 Worktree”修正为“共享工作区优先，必要时由主 Agent 管理并分配已获批准的 Worktree”。
+- 强化 `agent-policy-check.sh`：校验实现 Agent 的工作区默认策略、文件所有权边界、不得自行创建 Worktree，以及不得自行提交 / 推送 / 合并。
+- 保留只读 QA / Code Review 的 Runtime 权限校验；不改变现有 Cursor 并行执行策略。
+
+
 ## v2.12.1（2026-12-22）
 
 **增量门禁执行诊断与 Stop Hook 重复检查控制（PATCH）**

@@ -36,10 +36,25 @@ EOF_ROW
       fi
       ;;
     implementer)
-      if [ "$readonly" = "false" ] && grep -qi 'worktree' "$file"; then
-        ok "$agent writable implementation is assigned a Worktree policy"
+      if [ "$readonly" != "false" ]; then
+        fail "$agent implementer must declare readonly: false"
+      elif [ "$write_policy" = "shared-workspace-default-with-parent-managed-worktree-exception" ]; then
+        if grep -qi 'current project workspace by default' "$file" \
+          && grep -qi 'file ownership' "$file" \
+          && grep -qi 'do not run.*git worktree add' "$file" \
+          && grep -qi 'do not commit, push, merge' "$file"; then
+          ok "$agent follows shared-workspace default and parent-managed Worktree exception"
+        else
+          fail "$agent prompt conflicts with shared-workspace / parent-managed Worktree policy"
+        fi
+      elif [ "$write_policy" = "dedicated-worktree-for-parallel-writes" ]; then
+        if grep -qi 'worktree' "$file"; then
+          ok "$agent documents dedicated Worktree policy"
+        else
+          fail "$agent is missing dedicated Worktree instructions"
+        fi
       else
-        fail "$agent implementer must be writable and document Worktree isolation"
+        fail "$agent has unknown write policy: $write_policy"
       fi
       ;;
     *) fail "$agent has unknown capability: $capability";;
